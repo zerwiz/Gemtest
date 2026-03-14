@@ -48,7 +48,14 @@ from references import (
     ref_dir,
 )
 from settings_loader import get_connection_status, save_settings
-from prompts_loader import load_prompts, save_prompts
+from prompts_loader import (
+    load_prompts,
+    save_prompts,
+    list_prompt_library,
+    save_to_prompt_library,
+    load_from_prompt_library,
+    delete_from_prompt_library,
+)
 from run import run_social_media_automation
 
 try:
@@ -1198,6 +1205,40 @@ def put_prompts(body: PromptsBody):
                 data[key] = data[key].model_dump(exclude_none=True)
     save_prompts(data)
     return load_prompts()
+
+
+class PromptLibrarySaveBody(BaseModel):
+    name: str
+
+
+@app.get("/prompts/library")
+def get_prompt_library():
+    """List saved prompt sets (id, name, created_at)."""
+    return {"items": list_prompt_library()}
+
+
+@app.post("/prompts/library")
+def post_prompt_library(body: PromptLibrarySaveBody):
+    """Save current prompts to the library with the given name. Returns the new item."""
+    name = (body.name or "").strip() or "Unnamed"
+    item = save_to_prompt_library(name)
+    return item
+
+
+@app.post("/prompts/library/{item_id}/load")
+def load_prompt_library_item(item_id: str):
+    """Load a library item into active prompts. Returns updated prompts."""
+    if not load_from_prompt_library(item_id):
+        raise HTTPException(status_code=404, detail="Library item not found")
+    return load_prompts()
+
+
+@app.delete("/prompts/library/{item_id}")
+def delete_prompt_library_item(item_id: str):
+    """Remove a saved prompt set from the library."""
+    if not delete_from_prompt_library(item_id):
+        raise HTTPException(status_code=404, detail="Library item not found")
+    return {"id": item_id, "deleted": True}
 
 
 # --- In-UI schedule builder (persisted in DB, runner in-process) ---

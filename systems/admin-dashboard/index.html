@@ -529,7 +529,17 @@
 
     <div id="view-prompts" class="hidden">
       <h1>Prompt templates</h1>
-      <p class="muted" style="margin-bottom: 1rem;">Edit the rules used when generating captions: general rules (hook, benefits, CTA, hashtags), per-platform tone/constraints/length, and optional per-product per-platform overrides. Stored in data/prompts.json or the database.</p>
+      <p class="muted" style="margin-bottom: 1rem;">Edit the rules used when generating captions: general rules (hook, benefits, CTA, hashtags), per-platform tone/constraints/length, and optional per-product per-platform overrides. Save and load named sets from the prompt library.</p>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Prompt library</h2>
+        <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.5rem;">Save your current prompts as a named set, or load a saved set to use it.</p>
+        <div class="btn-row" style="align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+          <input type="text" id="prompts-library-save-name" placeholder="e.g. Friendly tone, B2B professional" style="width: 220px; padding: 0.5rem; background: var(--bg); border: 1px solid var(--card); border-radius: 6px; color: var(--text);" />
+          <button type="button" class="btn secondary" id="prompts-library-save-btn">Save to library</button>
+        </div>
+        <p class="muted" style="font-size: 0.8rem; margin-bottom: 0.5rem;">Saved sets</p>
+        <div id="prompts-library-list" style="font-size: 0.875rem;"></div>
+      </div>
       <div class="card" style="margin-bottom: 1rem;">
         <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">General rules (hook, benefits, CTA, hashtags)</h2>
         <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.5rem;">Applied to all platforms unless overridden by platform-specific guidelines.</p>
@@ -2074,6 +2084,18 @@
         const pid = productSelect.value;
         document.getElementById('prompts-product-panels').classList.toggle('hidden', !pid);
         if (pid) fillProductPrompts(pid);
+        const libRes = await fetch(API_BASE + '/prompts/library');
+        const libData = await libRes.json().catch(() => ({ items: [] }));
+        const listEl = document.getElementById('prompts-library-list');
+        const items = libData.items || [];
+        if (items.length === 0) {
+          listEl.innerHTML = '<p class="muted">No saved sets yet. Save current prompts above.</p>';
+        } else {
+          listEl.innerHTML = items.map(i => {
+            const dateStr = i.created_at ? new Date(i.created_at * 1000).toLocaleDateString() : '';
+            return '<div class="btn-row" style="align-items:center;margin-bottom:0.35rem;"><span style="margin-right:0.5rem;">' + escapeHtml(i.name || 'Unnamed') + '</span><span class="muted" style="font-size:0.8rem;margin-right:0.5rem;">' + dateStr + '</span><button type="button" class="btn secondary" data-library-load="' + escapeHtml(i.id) + '" style="padding:0.35rem 0.6rem;">Load</button><button type="button" class="btn danger" data-library-delete="' + escapeHtml(i.id) + '" style="padding:0.35rem 0.6rem;margin-left:0.25rem;">Delete</button></div>';
+          }).join('');
+        }
       } catch (e) {
         showToast(e.message || 'Could not load prompts', 'error');
       }
@@ -2097,6 +2119,46 @@
       const pid = this.value;
       document.getElementById('prompts-product-panels').classList.toggle('hidden', !pid);
       if (pid) fillProductPrompts(pid);
+    });
+    document.getElementById('prompts-library-save-btn').addEventListener('click', async () => {
+      const name = document.getElementById('prompts-library-save-name').value.trim() || 'Unnamed';
+      try {
+        const r = await fetch(API_BASE + '/prompts/library', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || 'Save failed');
+        showToast('Saved to library');
+        document.getElementById('prompts-library-save-name').value = '';
+        loadPrompts();
+      } catch (e) {
+        showToast(e.message || 'Save to library failed', 'error');
+      }
+    });
+    document.getElementById('prompts-library-list').addEventListener('click', async (e) => {
+      const loadId = e.target.getAttribute('data-library-load');
+      const deleteId = e.target.getAttribute('data-library-delete');
+      if (loadId) {
+        try {
+          const r = await fetch(API_BASE + '/prompts/library/' + encodeURIComponent(loadId) + '/load', { method: 'POST' });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.detail || 'Load failed');
+          showToast('Loaded');
+          loadPrompts();
+        } catch (err) {
+          showToast(err.message || 'Load failed', 'error');
+        }
+        return;
+      }
+      if (deleteId) {
+        if (!confirm('Remove this prompt set from the library?')) return;
+        try {
+          const r = await fetch(API_BASE + '/prompts/library/' + encodeURIComponent(deleteId), { method: 'DELETE' });
+          if (!r.ok) throw new Error('Delete failed');
+          showToast('Removed from library');
+          loadPrompts();
+        } catch (err) {
+          showToast(err.message || 'Delete failed', 'error');
+        }
+      }
     });
     document.getElementById('prompts-save').addEventListener('click', async () => {
       const btn = document.getElementById('prompts-save');

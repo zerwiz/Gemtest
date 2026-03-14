@@ -2,12 +2,16 @@
 Load and save prompt templates for caption generation.
 When USE_SQLITE is enabled, stored in the SQLite database; otherwise in data/prompts.json.
 Falls back to defaults if empty.
+Prompt library: named saved sets in data/prompt_library.json (same file with/without SQLite).
 """
 import json
+import time
+import uuid
 from pathlib import Path
 
 SERVICE_DIR = Path(__file__).resolve().parent
 PROMPTS_FILE = SERVICE_DIR / "data" / "prompts.json"
+PROMPT_LIBRARY_FILE = SERVICE_DIR / "data" / "prompt_library.json"
 
 try:
     from database import is_db_enabled, db_load_prompts_raw, db_save_prompts_raw
@@ -116,8 +120,72 @@ def save_prompts(data: dict) -> None:
     for key in ("general_rules", "instagram", "x", "linkedin", "product_prompts"):
         if key in data:
             raw[key] = data[key]
+    _write_raw(raw)
+
+
+def _write_raw(raw: dict) -> None:
+    """Overwrite active prompts with raw dict (used by save_prompts and load_from_prompt_library)."""
     if is_db_enabled():
         db_save_prompts_raw(raw)
         return
     PROMPTS_FILE.parent.mkdir(parents=True, exist_ok=True)
     PROMPTS_FILE.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+
+
+# --- Prompt library (named saved sets) ---
+
+def _load_library() -> dict:
+    """Load prompt_library.json: { items: [ { id, name, created_at, prompts }, ... ] }."""
+    if not PROMPT_LIBRARY_FILE.exists():
+        return {"items": []}
+    try:
+        data = json.loads(PROMPT_LIBRARY_FILE.read_text(encoding="utf-8"))
+        return {"items": data.get("items") or []}
+    except (OSError, ValueError):
+        return {"items": []}
+
+
+def _save_library(data: dict) -> None:
+    PROMPT_LIBRARY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    PROMPT_LIBRARY_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def list_prompt_library() -> list[dict]:
+    """Return list of { id, name, created_at } for the prompt library."""
+    lib = _load_library()
+    return [{"id": i.get("id"), "name": i.get("name") or "Unnamed", "created_at": i.get("created_at")} for i in lib["items"]]
+
+
+def save_to_prompt_library(name: str) -> dict:
+    """Save current active prompts to the library with the given name. Returns { id, name, created_at }."""
+    name = (name or "Unnamed").strip() or "Unnamed"
+    raw = _load_raw()
+    lib = _load_library()
+    item = {"id": str(uuid.uuid4()), "name": name, "created_at": int(time.time()), "prompts": raw}
+    lib["items"].append(item)
+    _save_library(lib)
+    return {"id": item["id"], "name": item["name"], "created_at": item["created_at"]}
+
+
+def load_from_prompt_library(item_id: str) -> bool:
+    """Load a library item into active prompts. Returns True if found and loaded."""
+    lib = _load_library()
+    for item in lib["items"]:
+        if item.get("id") == item_id:
+            prompts = item.get("prompts")
+            if isinstance(prompts, dict):
+                _write_raw(prompts)
+                return True
+            return False
+    return False
+
+
+def delete_from_prompt_library(item_id: str) -> bool:
+    """Remove an item from the prompt library. Returns True if removed."""
+    lib = _load_library()
+    new_items = [i for i in lib["items"] if i.get("id") != item_id]
+    if len(new_items) == len(lib["items"]):
+        return False
+    lib["items"] = new_items
+    _save_library(lib)
+    return True
