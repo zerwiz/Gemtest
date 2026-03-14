@@ -6,16 +6,27 @@ Generate product images using **Vertex AI** (Imagen / image-generation models) a
 
 ## Prerequisites
 
-1. **Google Cloud project**  
-   Create or select a project in [Google Cloud Console](https://console.cloud.google.com) and enable the **Vertex AI API**.
+1. **Google Cloud project & Vertex AI API**  
+   Create or select a project in [Google Cloud Console](https://console.cloud.google.com), then enable the **Vertex AI API**:  
+   **[Enable Vertex AI API](https://console.cloud.google.com/apis/library/aiplatform.googleapis.com)** (opens the API library page for your project).
 
-2. **Authentication**  
-   One of:
-   - **Application Default Credentials:** `gcloud auth application-default login`
-   - **Service account:** Create a key (JSON) and set `GOOGLE_APPLICATION_CREDENTIALS` to its path.
+2. **Authentication** (no API key; use one of these)  
+   - **Application Default Credentials:** run `gcloud auth application-default login` (uses your user credentials). See [Google Cloud auth docs](https://cloud.google.com/docs/authentication/application-default-credentials).  
+   - **Service account:** Create a service account and download a JSON key, then set `GOOGLE_APPLICATION_CREDENTIALS` to the key file path. **[Create service account & key](https://console.cloud.google.com/iam-admin/serviceaccounts)** (IAM → Service accounts → Create → Keys → Add key → JSON).
 
 3. **Python**  
    The backend installs `google-cloud-aiplatform` from `requirements.txt`.
+
+---
+
+## When Vertex vs local image
+
+| Condition | Used for `POST /image-generate` |
+|----------|---------------------------------|
+| **Vertex AI** | `USE_SELF_HOSTED_IMAGE_AI` is **not** set to `1`/`true`/`yes` (or is unset). Requires `GOOGLE_CLOUD_PROJECT` and Vertex AI API enabled. |
+| **Local (self-hosted)** | `USE_SELF_HOSTED_IMAGE_AI` is set to `1` or `true` or `yes`, and `SELF_HOSTED_IMAGE_API_URL` is set (e.g. Stable Diffusion at `http://localhost:7860`). |
+
+So: **Vertex runs when the local image option is off.** Turn off “Use self-hosted image” in Settings (or leave `USE_SELF_HOSTED_IMAGE_AI` unset) to use Vertex/Imagen.
 
 ---
 

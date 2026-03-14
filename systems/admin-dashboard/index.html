@@ -23,12 +23,16 @@
     .card { background: var(--card); border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem; overflow-wrap: break-word; }
     .card a { color: var(--accent); text-decoration: none; }
     .card a:hover { text-decoration: underline; }
+    .card a.btn { color: var(--bg); }
+    .card a.btn:hover { text-decoration: none; }
+    .card a.btn.secondary, .card label.btn.secondary { color: var(--text); }
     .muted { color: var(--muted); font-size: 0.875rem; }
     .toast { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); left: max(1rem, env(safe-area-inset-left)); right: max(1rem, env(safe-area-inset-right)); margin: 0 auto; max-width: 400px; background: var(--card); padding: 0.75rem 1rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 100; }
     .toast.error { border-left: 4px solid var(--red); }
     .toast.success { border-left: 4px solid var(--green); }
     textarea { width: 100%; min-height: 140px; max-width: 100%; background: var(--bg); border: 1px solid var(--card); border-radius: 8px; color: var(--text); padding: 0.75rem; font-family: inherit; font-size: 16px; resize: vertical; }
-    input[type="text"], input[type="url"], input[type="password"] { font-size: 16px; max-width: 100%; }
+    input, select { background: var(--bg); color: var(--text); border: 1px solid var(--card); border-radius: 6px; padding: 0.5rem; font-size: 16px; max-width: 100%; }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
     label { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; cursor: pointer; min-height: var(--touch); }
     .draft-image { max-width: 100%; width: 200px; border-radius: 8px; margin-top: 0.5rem; height: auto; }
     .publish-results { margin-top: 1rem; }
@@ -84,6 +88,7 @@
       <a href="#/prompts" id="nav-prompts">Prompts</a>
       <a href="#/scheduling" id="nav-scheduling">Scheduling</a>
       <a href="#/analytics" id="nav-analytics">Analytics</a>
+      <a href="#/video" id="nav-video">Video</a>
       <a href="#/settings" id="nav-settings">Settings</a>
     </nav>
 
@@ -257,9 +262,12 @@
 
     <div id="view-settings" class="hidden">
       <h1>Settings</h1>
-      <p class="muted" style="margin-bottom: 1rem;">Connect Gemini and your social accounts. Values are stored locally (data/settings.json).</p>
+      <p class="muted" style="margin-bottom: 1rem;">Connect models (text, image, video) and social accounts. Values are stored in the backend (DB or data/settings.json).</p>
       <div id="settings-status" class="card muted" style="margin-bottom: 1rem;"></div>
       <p class="muted" style="font-size: 0.875rem; margin-bottom: 1rem;">Backend must be running for Save to work: <code>cd systems/social-content-service && uvicorn api:app --port 5000</code></p>
+
+      <h2 style="font-size: 1.25rem; margin: 1.5rem 0 0.75rem; border-bottom: 1px solid var(--card); padding-bottom: 0.35rem;">Models</h2>
+      <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.75rem;">Text (captions, chat), image generation, and optional video.</p>
       <div class="card" style="margin-bottom: 1rem;">
         <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Google Gemini</h2>
         <p class="muted" style="font-size: 0.875rem;">API key from <a href="https://aistudio.google.com" target="_blank" rel="noopener">aistudio.google.com</a></p>
@@ -272,6 +280,40 @@
         <input type="text" id="set-brand-voice" placeholder="friendly, professional, enthusiastic" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" />
         <button type="button" class="btn secondary" id="btn-save-brand" style="margin-top:0.5rem;">Save</button>
       </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Vertex AI (image generation)</h2>
+        <p class="muted" style="font-size: 0.875rem;">For <code>POST /image-generate</code> (product images via Imagen). Enable <a href="https://console.cloud.google.com/apis/library/aiplatform.googleapis.com" target="_blank" rel="noopener">Vertex AI API</a>; use Application Default Credentials or a <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">service account</a> (no API key).</p>
+        <label>Google Cloud Project ID <input type="text" id="set-vertex-project" placeholder="your-gcp-project-id" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Vertex AI location <input type="text" id="set-vertex-location" placeholder="us-central1" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Image model <input type="text" id="set-vertex-model" placeholder="image-generation-006" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <button type="button" class="btn" id="btn-save-vertex" style="margin-top:0.5rem;">Save Vertex AI</button>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Ollama (self-hosted text)</h2>
+        <p class="muted" style="font-size: 0.875rem;">Use <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> for captions and chat instead of Gemini. Run <code>ollama serve</code> (default port 11434). See <a href="docs/SELF_HOSTED_AI.md">SELF_HOSTED_AI.md</a>.</p>
+        <label style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;"><input type="checkbox" id="set-use-self-hosted-text" /> Use self-hosted text (Ollama)</label>
+        <label style="display:block;margin-top:0.25rem;">Ollama API URL <input type="text" id="set-self-hosted-text-url" placeholder="http://localhost:11434" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Model <input type="text" id="set-self-hosted-text-model" placeholder="llama3.2" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <button type="button" class="btn secondary" id="btn-save-ollama" style="margin-top:0.5rem;">Save Ollama</button>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Self-hosted image</h2>
+        <p class="muted" style="font-size: 0.875rem;">Use a local image API (e.g. Stable Diffusion WebUI) instead of Vertex AI for <code>POST /image-generate</code>. When this is <strong>off</strong>, Vertex AI (Imagen) is used. See <a href="docs/SELF_HOSTED_AI.md">SELF_HOSTED_AI.md</a>.</p>
+        <label style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;"><input type="checkbox" id="set-use-self-hosted-image" /> Use self-hosted image</label>
+        <label style="display:block;margin-top:0.25rem;">Image API URL <input type="text" id="set-self-hosted-image-url" placeholder="http://localhost:7860" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <button type="button" class="btn secondary" id="btn-save-self-hosted-image" style="margin-top:0.5rem;">Save</button>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Video (Veo 3.1 Shorts)</h2>
+        <p class="muted" style="font-size: 0.875rem;">Generate 9:16 Shorts via Veo 3.1 (Gemini API). Used by <code>POST /video/generate</code>. See <a href="docs/VIDEO_GENERATION.md" target="_blank" rel="noopener">VIDEO_GENERATION.md</a>.</p>
+        <label>Video model <input type="text" id="set-video-model" placeholder="veo-3.1-generate-preview" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Storage path <input type="text" id="set-video-storage-path" placeholder="data/videos" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Public video base URL <input type="text" id="set-public-video-base-url" placeholder="https://your-domain.com (for Reels/TikTok)" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <button type="button" class="btn secondary" id="btn-save-video" style="margin-top:0.5rem;">Save video settings</button>
+      </div>
+
+      <h2 style="font-size: 1.25rem; margin: 1.5rem 0 0.75rem; border-bottom: 1px solid var(--card); padding-bottom: 0.35rem;">Socials</h2>
+      <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.75rem;">Publish posts and Shorts to these platforms.</p>
       <div class="card" style="margin-bottom: 1rem;">
         <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Meta / Instagram</h2>
         <p class="muted" style="font-size: 0.875rem;">From <a href="https://developers.facebook.com" target="_blank" rel="noopener">developers.facebook.com</a> – Page access token and IG Business account ID</p>
@@ -303,12 +345,18 @@
         </div>
       </div>
       <div class="card" style="margin-bottom: 1rem;">
-        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Vertex AI (image generation)</h2>
-        <p class="muted" style="font-size: 0.875rem;">For <code>POST /image-generate</code> (product images via Imagen). Enable Vertex AI API; use Application Default Credentials or a service account.</p>
-        <label>Google Cloud Project ID <input type="text" id="set-vertex-project" placeholder="your-gcp-project-id" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
-        <label style="display:block;margin-top:0.5rem;">Vertex AI location <input type="text" id="set-vertex-location" placeholder="us-central1" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
-        <label style="display:block;margin-top:0.5rem;">Image model <input type="text" id="set-vertex-model" placeholder="image-generation-006" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
-        <button type="button" class="btn" id="btn-save-vertex" style="margin-top:0.5rem;">Save Vertex AI</button>
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">TikTok (Shorts)</h2>
+        <p class="muted" style="font-size: 0.875rem;">For publishing Shorts to TikTok. <a href="https://developers.tiktok.com" target="_blank" rel="noopener">TikTok for Developers</a> – Content Posting API user access token.</p>
+        <label>Access token <input type="password" id="set-tiktok-token" placeholder="Leave blank to keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <button type="button" class="btn secondary" id="btn-save-tiktok" style="margin-top:0.5rem;">Save TikTok</button>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">YouTube Shorts</h2>
+        <p class="muted" style="font-size: 0.875rem;">For publishing Shorts to YouTube. OAuth 2.0 credentials from <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Console</a> (YouTube Data API v3).</p>
+        <label>Client ID <input type="text" id="set-youtube-client-id" placeholder="Keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Client secret <input type="password" id="set-youtube-client-secret" placeholder="Keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Refresh token <input type="password" id="set-youtube-refresh-token" placeholder="Keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <button type="button" class="btn secondary" id="btn-save-youtube" style="margin-top:0.5rem;">Save YouTube Shorts</button>
       </div>
     </div>
 
@@ -437,6 +485,45 @@
       <div class="card" style="margin-bottom: 1rem;">
         <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Option B – Scheduler service</h2>
         <p class="muted" style="font-size: 0.875rem;">Use <code>systems/scheduler/run_scheduler.py</code> with <code>schedules.yaml</code> for cron-style jobs (draft-only or publish). See <code>systems/scheduler/README.md</code> and <code>docs/SCHEDULING_AND_RATE_LIMITS.md</code>.</p>
+      </div>
+    </div>
+
+    <div id="view-video" class="hidden">
+      <h1>Video (Veo 3.1 Shorts)</h1>
+      <p class="muted" style="margin-bottom: 1rem;">Generate 9:16 Shorts with Veo 3.1, then publish to Instagram Reels, TikTok, or YouTube. Configure video model and Shorts credentials in Settings.</p>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Generate Short</h2>
+        <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.5rem;">Prompt describes the clip; optional product or reference image for consistency. Generation runs in the background (1–6 min).</p>
+        <label style="display:block;margin-bottom:0.5rem;">Prompt <textarea id="video-prompt" rows="2" placeholder="e.g. Smooth 360° rotation, soft lighting, upbeat lo-fi track" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);resize:vertical;"></textarea></label>
+        <label style="display:block;margin-bottom:0.5rem;">Product (optional) <select id="video-product-id" style="width:100%;padding:0.5rem;background:var(--bg);color:var(--text);border:1px solid var(--card);border-radius:6px;"><option value="">— None —</option></select></label>
+        <label style="display:block;margin-bottom:0.5rem;">Reference image path (optional) <input type="text" id="video-reference-path" placeholder="e.g. data/generated/product_123.png" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <button type="button" class="btn" id="btn-video-generate">Start generation</button>
+      </div>
+      <div id="video-task-area" class="card hidden" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Task status</h2>
+        <p id="video-task-id" class="muted" style="font-size: 0.875rem;"></p>
+        <p id="video-task-status" style="margin: 0.25rem 0;"></p>
+        <p id="video-task-error" class="muted" style="font-size: 0.875rem; color: var(--red);"></p>
+        <div id="video-preview-wrap" class="hidden" style="margin-top: 1rem;">
+          <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.5rem;">Generated video</p>
+          <video id="video-preview-player" controls style="max-width: 100%; width: 320px; border-radius: 8px; background: var(--bg);"></video>
+        </div>
+        <a id="video-output-link" href="#" target="_blank" rel="noopener" class="btn secondary hidden" style="margin-top:0.5rem;">Play / download video</a>
+      </div>
+      <div id="video-publish-area" class="card hidden" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Publish Short</h2>
+        <label style="display:block;margin-bottom:0.5rem;">Caption / title <input type="text" id="video-publish-caption" placeholder="Optional; defaults to prompt" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <div class="btn-row" style="margin-bottom:0.5rem;">
+          <label><input type="checkbox" id="video-pub-ig" /> Instagram Reels</label>
+          <label><input type="checkbox" id="video-pub-tiktok" /> TikTok</label>
+          <label><input type="checkbox" id="video-pub-yt" /> YouTube</label>
+        </div>
+        <button type="button" class="btn" id="btn-video-publish">Publish to selected</button>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Publish history</h2>
+        <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.5rem;">Recent Shorts published to Reels, TikTok, or YouTube.</p>
+        <div id="video-publish-history" style="font-size: 0.875rem;"></div>
       </div>
     </div>
 
@@ -595,6 +682,7 @@
       document.getElementById('view-settings').classList.toggle('hidden', name !== 'settings');
       document.getElementById('view-analytics').classList.toggle('hidden', name !== 'analytics');
       document.getElementById('view-scheduling').classList.toggle('hidden', name !== 'scheduling');
+      document.getElementById('view-video').classList.toggle('hidden', name !== 'video');
       document.getElementById('view-prompts').classList.toggle('hidden', name !== 'prompts');
       document.getElementById('nav-dashboard').classList.toggle('active', name === 'dashboard');
       document.getElementById('nav-products').classList.toggle('active', name === 'products');
@@ -602,6 +690,7 @@
       document.getElementById('nav-prompts').classList.toggle('active', name === 'prompts');
       document.getElementById('nav-scheduling').classList.toggle('active', name === 'scheduling');
       document.getElementById('nav-analytics').classList.toggle('active', name === 'analytics');
+      document.getElementById('nav-video').classList.toggle('active', name === 'video');
       document.getElementById('nav-settings').classList.toggle('active', name === 'settings');
     }
 
@@ -955,8 +1044,9 @@
             <p class="muted">${escapeHtml(p.price || '')} · ${escapeHtml((p.features || []).join(', '))}</p>
             <button type="button" class="btn" data-product-id="${escapeHtml(p.id)}" data-action="draft">Create draft</button>
             <button type="button" class="btn secondary" data-product-id="${escapeHtml(p.id)}" data-action="edit" style="margin-left: 0.5rem;">Edit</button>
+            <button type="button" class="btn danger" data-product-id="${escapeHtml(p.id)}" data-action="delete" style="margin-left: 0.5rem;">Delete</button>
           </div>
-        `).join('') + '<div class="card" style="border-style: dashed;"><p class="muted" style="margin: 0 0 0.5rem;">Add another product to the catalog.</p><a href="#/product-edit/new" class="btn secondary">+ Add product</a></div>';
+        `).join('') + '<div class="card" style="border-style: dashed;"><p class="muted" style="margin: 0 0 0.5rem;">Add a new product to the catalog (id, name, description, features, price, image URL).</p><a href="#/product-edit/new" class="btn">+ Add product</a></div>';
         list.querySelectorAll('[data-product-id]').forEach(btn => {
           const id = btn.getAttribute('data-product-id');
           const action = btn.getAttribute('data-action');
@@ -965,6 +1055,19 @@
               window.location.hash = '#/product-edit/' + id;
               showView('product-edit');
               loadProductEdit(id);
+              return;
+            }
+            if (action === 'delete') {
+              if (!confirm("Delete product \"" + id.replace(/"/g, '') + "\"? This cannot be undone.")) return;
+              try {
+                const r = await fetch(API_BASE + '/products/' + encodeURIComponent(id), { method: 'DELETE' });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(d.detail || 'Delete failed');
+                showToast('Product deleted');
+                loadProducts();
+              } catch (e) {
+                showToast(e.message || 'Delete failed', 'error');
+              }
               return;
             }
             const b = document.getElementById('btn-generate');
@@ -1829,11 +1932,121 @@
       } else if (path === 'prompts') {
         showView('prompts');
         loadPrompts();
+      } else if (path === 'video') {
+        showView('video');
+        loadVideoPage();
       } else {
         showView('dashboard');
         loadDrafts();
       }
     }
+
+    let videoPollTimer = null;
+    let currentVideoTaskId = null;
+    async function loadVideoPage() {
+      videoPollTimer = null;
+      currentVideoTaskId = null;
+      document.getElementById('video-task-area').classList.add('hidden');
+      document.getElementById('video-publish-area').classList.add('hidden');
+      document.getElementById('video-output-link').classList.add('hidden');
+      document.getElementById('video-preview-wrap').classList.add('hidden');
+      const previewPlayer = document.getElementById('video-preview-player');
+      if (previewPlayer) previewPlayer.removeAttribute('src');
+      try {
+        const pr = await fetch(API_BASE + '/products');
+        const pd = await pr.json();
+        const sel = document.getElementById('video-product-id');
+        sel.innerHTML = '<option value="">— None —</option>' + (pd.products || []).map(p => '<option value="' + (p.id || '').replace(/"/g, '&quot;') + '">' + (p.name || p.id || '').replace(/</g, '&lt;') + '</option>').join('');
+        const hr = await fetch(API_BASE + '/video/publish-history?limit=20');
+        const hist = await hr.json();
+        const list = document.getElementById('video-publish-history');
+        const items = (hist.items || []).slice(0, 15);
+        list.innerHTML = items.length ? items.map(i => '<p style="margin:0.25rem 0;"><span class="muted">' + (i.video_task_id || '').replace(/</g, '&lt;') + '</span> → ' + (i.platform || '').replace(/</g, '&lt;') + ' <span class="muted">' + (i.published_at ? new Date(i.published_at * 1000).toLocaleString() : '') + '</span></p>').join('') : '<p class="muted">No Shorts published yet.</p>';
+      } catch (e) {
+        document.getElementById('video-publish-history').innerHTML = '<p class="muted">Could not load history.</p>';
+      }
+    }
+    async function pollVideoStatus(taskId) {
+      try {
+        const r = await fetch(API_BASE + '/video/status/' + encodeURIComponent(taskId));
+        const data = await r.json();
+        document.getElementById('video-task-id').textContent = 'Task: ' + taskId;
+        document.getElementById('video-task-status').textContent = 'Status: ' + (data.status || 'unknown');
+        document.getElementById('video-task-error').textContent = data.error_message || '';
+        if (data.status === 'ready' && data.output_url) {
+          if (videoPollTimer) clearInterval(videoPollTimer);
+          videoPollTimer = null;
+          currentVideoTaskId = taskId;
+          const videoUrl = API_BASE + data.output_url;
+          const link = document.getElementById('video-output-link');
+          link.href = videoUrl;
+          link.classList.remove('hidden');
+          const previewWrap = document.getElementById('video-preview-wrap');
+          const previewPlayer = document.getElementById('video-preview-player');
+          if (previewWrap && previewPlayer) {
+            previewPlayer.src = videoUrl;
+            previewWrap.classList.remove('hidden');
+          }
+          document.getElementById('video-publish-area').classList.remove('hidden');
+          document.getElementById('video-publish-caption').placeholder = 'Optional; task prompt used if blank';
+          return;
+        }
+        if (data.status === 'failed') {
+          if (videoPollTimer) clearInterval(videoPollTimer);
+          videoPollTimer = null;
+        }
+      } catch (e) {
+        document.getElementById('video-task-status').textContent = 'Status: error polling';
+      }
+    }
+    document.getElementById('btn-video-generate').addEventListener('click', async () => {
+      const prompt = document.getElementById('video-prompt').value.trim();
+      if (!prompt) { showToast('Enter a prompt.', 'error'); return; }
+      const productId = document.getElementById('video-product-id').value.trim() || undefined;
+      const refPath = document.getElementById('video-reference-path').value.trim() || undefined;
+      const btn = document.getElementById('btn-video-generate');
+      btn.disabled = true;
+      try {
+        const r = await fetch(API_BASE + '/video/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, product_id: productId, reference_image_path: refPath }) });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Generate failed');
+        const taskId = data.task_id;
+        document.getElementById('video-task-area').classList.remove('hidden');
+        document.getElementById('video-task-id').textContent = 'Task: ' + taskId;
+        document.getElementById('video-task-status').textContent = 'Status: pending (polling…)';
+        document.getElementById('video-task-error').textContent = '';
+        document.getElementById('video-output-link').classList.add('hidden');
+        document.getElementById('video-publish-area').classList.add('hidden');
+        document.getElementById('video-preview-wrap').classList.add('hidden');
+        const p = document.getElementById('video-preview-player');
+        if (p) p.removeAttribute('src');
+        videoPollTimer = setInterval(() => pollVideoStatus(taskId), 4000);
+        pollVideoStatus(taskId);
+        showToast('Generation started. Polling status…');
+      } catch (e) {
+        showToast(e.message || 'Generate failed', 'error');
+      }
+      btn.disabled = false;
+    });
+    document.getElementById('btn-video-publish').addEventListener('click', async () => {
+      if (!currentVideoTaskId) { showToast('No ready task to publish.', 'error'); return; }
+      const caption = document.getElementById('video-publish-caption').value.trim() || undefined;
+      const instagram = document.getElementById('video-pub-ig').checked;
+      const tiktok = document.getElementById('video-pub-tiktok').checked;
+      const youtube = document.getElementById('video-pub-yt').checked;
+      if (!instagram && !tiktok && !youtube) { showToast('Select at least one platform.', 'error'); return; }
+      try {
+        const r = await fetch(API_BASE + '/video/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task_id: currentVideoTaskId, caption, instagram, tiktok, youtube }) });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || (data.results && data.results.map(x => x.error).filter(Boolean).join('; ')) || 'Publish failed');
+        showToast('Published');
+        loadVideoPage();
+        currentVideoTaskId = null;
+        document.getElementById('video-publish-area').classList.add('hidden');
+      } catch (e) {
+        showToast(e.message || 'Publish failed', 'error');
+      }
+    });
 
     let lastLoadedPrompts = {};
     async function loadPrompts() {
@@ -1958,14 +2171,32 @@
       try {
         const r = await fetch(API_BASE + '/settings');
         const s = await r.json();
-        const parts = [];
-        parts.push('Gemini: ' + (s.gemini && s.gemini.connected ? '✓ Connected' : 'Not connected'));
-        parts.push('Instagram: ' + (s.instagram && s.instagram.connected ? '✓ Connected' : 'Not connected'));
-        parts.push('X: ' + (s.x && s.x.connected ? '✓ Connected' : 'Not connected'));
-        parts.push('LinkedIn: ' + (s.linkedin && s.linkedin.connected ? '✓ Connected' : 'Not connected'));
-        parts.push('Vertex AI: ' + (s.vertex && s.vertex.connected ? '✓ Configured' : 'Not configured'));
-        statusEl.innerHTML = parts.join(' &nbsp;|&nbsp; ');
+        const dot = (v) => v ? '✓' : '○';
+        const models = [];
+        models.push('Gemini: ' + (s.gemini && s.gemini.connected ? dot(1) + ' Connected' : dot(0) + ' Not set'));
+        models.push('Vertex AI: ' + (s.vertex && s.vertex.connected ? dot(1) + ' Configured' : dot(0) + ' Not set'));
+        if (s.self_hosted_text) models.push('Self-hosted text: ' + (s.self_hosted_text.connected ? dot(1) + ' On' : dot(0) + ' Off'));
+        if (s.self_hosted_image) models.push('Self-hosted image: ' + (s.self_hosted_image.connected ? dot(1) + ' On' : dot(0) + ' Off'));
+        const socials = [];
+        socials.push('Instagram: ' + (s.instagram && s.instagram.connected ? dot(1) + ' Connected' : dot(0) + ' Not set'));
+        socials.push('X: ' + (s.x && s.x.connected ? dot(1) + ' Connected' : dot(0) + ' Not set'));
+        socials.push('LinkedIn: ' + (s.linkedin && s.linkedin.connected ? dot(1) + ' Connected' : dot(0) + ' Not set'));
+        if (s.shorts_instagram) socials.push('Reels: ' + (s.shorts_instagram.connected ? dot(1) : dot(0)));
+        if (s.shorts_tiktok) socials.push('TikTok: ' + (s.shorts_tiktok.connected ? dot(1) : dot(0)));
+        if (s.shorts_youtube) socials.push('YouTube Shorts: ' + (s.shorts_youtube.connected ? dot(1) : dot(0)));
+        statusEl.innerHTML = '<strong>Models</strong> ' + models.join(' &nbsp;|&nbsp; ') + '<br/><strong>Socials</strong> ' + socials.join(' &nbsp;|&nbsp; ');
         if (s.brand_voice) document.getElementById('set-brand-voice').placeholder = s.brand_voice;
+        if (s.google_cloud_project != null) document.getElementById('set-vertex-project').value = s.google_cloud_project || '';
+        if (s.vertex_ai_location != null) document.getElementById('set-vertex-location').value = s.vertex_ai_location || '';
+        if (s.vertex_image_model != null) document.getElementById('set-vertex-model').value = s.vertex_image_model || '';
+        if (s.use_self_hosted_text_ai != null) document.getElementById('set-use-self-hosted-text').checked = s.use_self_hosted_text_ai === '1';
+        if (s.self_hosted_text_api_url != null) document.getElementById('set-self-hosted-text-url').value = s.self_hosted_text_api_url || '';
+        if (s.self_hosted_text_model != null) document.getElementById('set-self-hosted-text-model').value = s.self_hosted_text_model || '';
+        if (s.use_self_hosted_image_ai != null) document.getElementById('set-use-self-hosted-image').checked = s.use_self_hosted_image_ai === '1';
+        if (s.self_hosted_image_api_url != null) document.getElementById('set-self-hosted-image-url').value = s.self_hosted_image_api_url || '';
+        if (s.video_model != null) document.getElementById('set-video-model').value = s.video_model || '';
+        if (s.video_storage_path != null) document.getElementById('set-video-storage-path').value = s.video_storage_path || '';
+        if (s.public_video_base_url != null) document.getElementById('set-public-video-base-url').value = s.public_video_base_url || '';
       } catch (e) {
         statusEl.innerHTML = 'Could not load settings. Is the API running?';
       }
@@ -2060,6 +2291,52 @@
       if (model) u.vertex_image_model = model;
       if (Object.keys(u).length) saveSettingsPart(u);
       else { showToast('Enter at least Google Cloud Project ID.', 'error'); return; }
+    });
+    document.getElementById('btn-save-video').addEventListener('click', () => {
+      const model = document.getElementById('set-video-model').value.trim();
+      const storage = document.getElementById('set-video-storage-path').value.trim();
+      const baseUrl = document.getElementById('set-public-video-base-url').value.trim();
+      const u = {};
+      if (model) u.video_model = model;
+      if (storage) u.video_storage_path = storage;
+      if (baseUrl) u.public_video_base_url = baseUrl;
+      if (Object.keys(u).length) saveSettingsPart(u);
+      else { showToast('Enter at least one video setting.', 'error'); return; }
+    });
+    document.getElementById('btn-save-ollama').addEventListener('click', () => {
+      const use = document.getElementById('set-use-self-hosted-text').checked ? '1' : '0';
+      const url = document.getElementById('set-self-hosted-text-url').value.trim();
+      const model = document.getElementById('set-self-hosted-text-model').value.trim();
+      const u = { use_self_hosted_text_ai: use };
+      if (url) u.self_hosted_text_api_url = url;
+      if (model) u.self_hosted_text_model = model;
+      saveSettingsPart(u);
+    });
+    document.getElementById('btn-save-self-hosted-image').addEventListener('click', () => {
+      const use = document.getElementById('set-use-self-hosted-image').checked ? '1' : '0';
+      const url = document.getElementById('set-self-hosted-image-url').value.trim();
+      const u = { use_self_hosted_image_ai: use };
+      if (url) u.self_hosted_image_api_url = url;
+      saveSettingsPart(u);
+    });
+    document.getElementById('btn-save-tiktok').addEventListener('click', () => {
+      const token = document.getElementById('set-tiktok-token').value.trim();
+      if (!token) { showToast('Enter TikTok access token.', 'error'); return; }
+      saveSettingsPart({ tiktok_access_token: token });
+      document.getElementById('set-tiktok-token').value = '';
+    });
+    document.getElementById('btn-save-youtube').addEventListener('click', () => {
+      const clientId = document.getElementById('set-youtube-client-id').value.trim();
+      const clientSecret = document.getElementById('set-youtube-client-secret').value.trim();
+      const refreshToken = document.getElementById('set-youtube-refresh-token').value.trim();
+      const u = {};
+      if (clientId) u.youtube_client_id = clientId;
+      if (clientSecret) u.youtube_client_secret = clientSecret;
+      if (refreshToken) u.youtube_refresh_token = refreshToken;
+      if (Object.keys(u).length) saveSettingsPart(u);
+      else { showToast('Enter at least one YouTube credential.', 'error'); return; }
+      if (clientSecret) document.getElementById('set-youtube-client-secret').value = '';
+      if (refreshToken) document.getElementById('set-youtube-refresh-token').value = '';
     });
 
     async function refreshToken(platform) {

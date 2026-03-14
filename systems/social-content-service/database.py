@@ -239,6 +239,16 @@ def db_update_product(product_id: str, data: dict[str, Any]) -> dict | None:
     return db_get_product(product_id)
 
 
+def db_delete_product(product_id: str) -> bool:
+    """Delete a product by id. Returns True if deleted."""
+    if not USE_DB:
+        return False
+    init_db()
+    with _conn() as c:
+        c.execute("DELETE FROM products WHERE id = ?", (product_id,))
+        return c.rowcount > 0
+
+
 # --- Drafts ---
 
 def db_list_drafts() -> list[dict]:

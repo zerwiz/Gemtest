@@ -65,10 +65,11 @@
    cd Gemtest
    ```
 
-2. **Run the setup script** (creates venv, installs dependencies, copies config example, creates data dirs)
+2. **Run the install script** (creates venv, installs dependencies, copies config example, creates data dirs)
    ```bash
-   ./setup.sh
+   ./install.sh
    ```
+   Or: `make install` or `./setup.sh`
 
 3. **Configure environment**  
    Edit `configs/dev.env` and set at least:
@@ -110,6 +111,8 @@ In another terminal, from repo root:
 
 Opens **http://127.0.0.1:8000** and your browser.
 
+To stop everything (API + dashboard): **`./stop.sh`** or **`make stop`**.
+
 ### Quick flow
 
 1. **Settings** → Add **Google Gemini API key** (required for captions).
@@ -138,6 +141,7 @@ Gemtest/
 ├── README.md                 # This file
 ├── setup.sh                  # One-time install (venv, deps, config, dirs)
 ├── start.sh                  # Start dashboard dev server
+├── stop.sh                   # Stop API and dashboard (ports 5000, 8000)
 ├── .gitignore
 ├── boot/                     # Entry point & config
 │   ├── main.sh

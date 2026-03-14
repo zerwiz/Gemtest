@@ -98,6 +98,10 @@ def get_connection_status() -> dict:
         v = raw.get(k) or os.environ.get(k)
         return bool(v and str(v).strip())
 
+    # Expose non-secret values so the UI can pre-fill Settings form
+    def val(k: str) -> str:
+        return (raw.get(k) or os.environ.get(k) or "").strip()
+
     return {
         "gemini": {"connected": has("GOOGLE_API_KEY")},
         "instagram": {"connected": has("META_PAGE_ACCESS_TOKEN") and has("INSTAGRAM_ACCOUNT_ID")},
@@ -105,10 +109,21 @@ def get_connection_status() -> dict:
         "linkedin": {"connected": has("LINKEDIN_ACCESS_TOKEN") and has("LINKEDIN_PERSON_URN")},
         "vertex": {"connected": has("GOOGLE_CLOUD_PROJECT")},
         "brand_voice": get_setting("BRAND_VOICE") or "friendly, professional, enthusiastic",
-        # Shorts: Reels uses same Meta/IG credentials; TikTok and YouTube have separate settings
         "shorts_instagram": {"connected": has("META_PAGE_ACCESS_TOKEN") and has("INSTAGRAM_ACCOUNT_ID")},
         "shorts_tiktok": {"connected": has("TIKTOK_ACCESS_TOKEN")},
         "shorts_youtube": {"connected": has("YOUTUBE_CLIENT_ID") and has("YOUTUBE_CLIENT_SECRET") and has("YOUTUBE_REFRESH_TOKEN")},
         "self_hosted_text": {"connected": has("USE_SELF_HOSTED_TEXT_AI") and (has("SELF_HOSTED_TEXT_API_URL") or True)},
         "self_hosted_image": {"connected": has("USE_SELF_HOSTED_IMAGE_AI") and has("SELF_HOSTED_IMAGE_API_URL")},
+        # Pre-fill (non-secret) for Settings UI
+        "google_cloud_project": val("GOOGLE_CLOUD_PROJECT"),
+        "vertex_ai_location": val("VERTEX_AI_LOCATION"),
+        "vertex_image_model": val("VERTEX_IMAGE_MODEL"),
+        "use_self_hosted_text_ai": "1" if (val("USE_SELF_HOSTED_TEXT_AI") or "").lower() in ("1", "true", "yes") else "0",
+        "self_hosted_text_api_url": val("SELF_HOSTED_TEXT_API_URL"),
+        "self_hosted_text_model": val("SELF_HOSTED_TEXT_MODEL"),
+        "use_self_hosted_image_ai": "1" if (val("USE_SELF_HOSTED_IMAGE_AI") or "").lower() in ("1", "true", "yes") else "0",
+        "self_hosted_image_api_url": val("SELF_HOSTED_IMAGE_API_URL"),
+        "video_model": val("VIDEO_MODEL"),
+        "video_storage_path": val("VIDEO_STORAGE_PATH"),
+        "public_video_base_url": val("PUBLIC_VIDEO_BASE_URL"),
     }

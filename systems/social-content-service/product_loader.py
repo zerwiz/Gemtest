@@ -21,6 +21,7 @@ try:
         db_save_products,
         db_update_product as db_update_product_fn,
         db_create_product as db_create_product_fn,
+        db_delete_product as db_delete_product_fn,
     )
 except ImportError:
     is_db_enabled = lambda: False
@@ -28,6 +29,7 @@ except ImportError:
     db_save_products = lambda _: None
     db_update_product_fn = lambda _id, _d: None
     db_create_product_fn = lambda **_kw: None
+    db_delete_product_fn = lambda _: False
 
 # image_url: must start with http:// or https://
 URL_PATTERN = re.compile(r"^https?://", re.IGNORECASE)
@@ -222,3 +224,18 @@ def update_product(product_id: str, data: dict[str, Any], products_path: Path | 
             save_products(products, path)
             return products[i]
     return None
+
+
+def delete_product(product_id: str, products_path: Path | None = None) -> bool:
+    """Delete a product by id. Returns True if deleted."""
+    if is_db_enabled():
+        return db_delete_product_fn(product_id)
+    path = Path(products_path or PRODUCTS_JSON)
+    if not path.exists():
+        return False
+    products = load_from_json(path)
+    new_list = [p for p in products if p.get("id") != product_id]
+    if len(new_list) == len(products):
+        return False
+    save_products(new_list, path)
+    return True

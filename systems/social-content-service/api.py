@@ -23,6 +23,7 @@ from product_loader import (
     get_product_by_id,
     update_product as persist_product,
     create_product as create_product_fn,
+    delete_product as delete_product_fn,
     save_products,
     load_from_json,
     load_from_csv,
@@ -684,6 +685,15 @@ def update_product_route(product_id: str, body: ProductUpdateBody):
     if not updated:
         raise HTTPException(status_code=404, detail="Product not found")
     return updated
+
+
+@app.delete("/products/{product_id}")
+def delete_product_route(product_id: str):
+    """Delete a product from the catalog."""
+    _check_product_id(product_id)
+    if not delete_product_fn(product_id):
+        raise HTTPException(status_code=404, detail="Product not found")
+    return {"id": product_id, "deleted": True}
 
 
 @app.get("/products/{product_id}/references")
