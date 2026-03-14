@@ -1,0 +1,17 @@
+# Services that can be spun up for the Social Media AI Content System.
+# Used by main.sh and optional tooling (e.g. docker-compose).
+
+services:
+  social-content-service:
+    description: "AI content generator + social publishers (Gemini, Meta/IG, X, LinkedIn)"
+    path: systems/social-content-service
+    run: "python run.py"
+    deps: "pip install -r requirements.txt"
+
+# Optional future services (uncomment when added):
+#  scheduler:
+#    description: "Cron-like scheduler for run.py"
+#    path: systems/scheduler
+#  dashboard:
+#    description: "Draft review dashboard"
+#    path: systems/dashboard

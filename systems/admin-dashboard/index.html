@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Content Dashboard</title>
+  <style>
+    :root { --bg: #0f0f12; --card: #1a1a1f; --text: #e4e4e7; --muted: #71717a; --accent: #a78bfa; --green: #22c55e; --red: #ef4444; --touch: 44px; }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; min-height: 100vh; font-size: clamp(0.9375rem, 2.5vw, 1rem); }
+    .container { max-width: 900px; margin: 0 auto; padding: 1rem; padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+    nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--card); padding-bottom: 0.75rem; }
+    nav a { color: var(--muted); text-decoration: none; padding: 0.5rem 0; min-height: var(--touch); display: inline-flex; align-items: center; }
+    nav a:hover, nav a.active { color: var(--accent); }
+    h1 { font-size: clamp(1.25rem, 4vw, 1.5rem); font-weight: 600; margin: 0 0 0.75rem; }
+    h2 { font-size: clamp(1rem, 3vw, 1.1rem); }
+    .btn { display: inline-block; background: var(--accent); color: var(--bg); border: none; padding: 0.6rem 1rem; min-height: var(--touch); min-width: var(--touch); border-radius: 8px; cursor: pointer; font-size: inherit; font-weight: 500; -webkit-tap-highlight-color: transparent; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn.secondary { background: var(--card); color: var(--text); }
+    .btn.danger { background: var(--red); color: white; }
+    .card { background: var(--card); border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem; overflow-wrap: break-word; }
+    .card a { color: var(--accent); text-decoration: none; }
+    .card a:hover { text-decoration: underline; }
+    .muted { color: var(--muted); font-size: 0.875rem; }
+    .toast { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); left: max(1rem, env(safe-area-inset-left)); right: max(1rem, env(safe-area-inset-right)); margin: 0 auto; max-width: 400px; background: var(--card); padding: 0.75rem 1rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 100; }
+    .toast.error { border-left: 4px solid var(--red); }
+    .toast.success { border-left: 4px solid var(--green); }
+    textarea { width: 100%; min-height: 140px; max-width: 100%; background: var(--bg); border: 1px solid var(--card); border-radius: 8px; color: var(--text); padding: 0.75rem; font-family: inherit; font-size: 16px; resize: vertical; }
+    input[type="text"], input[type="url"], input[type="password"] { font-size: 16px; max-width: 100%; }
+    label { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; cursor: pointer; min-height: var(--touch); }
+    .draft-image { max-width: 100%; width: 200px; border-radius: 8px; margin-top: 0.5rem; height: auto; }
+    .publish-results { margin-top: 1rem; }
+    .publish-results span { display: inline-block; margin-right: 1rem; margin-bottom: 0.25rem; font-size: 0.875rem; }
+    .hidden { display: none !important; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    /* Dashboard summary */
+    .dashboard-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
+    .dashboard-stat { background: var(--card); border-radius: 10px; padding: 1rem; text-align: center; }
+    .dashboard-stat .value { font-size: 1.5rem; font-weight: 700; color: var(--accent); display: block; }
+    .dashboard-stat .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.25rem; }
+    .dashboard-stat .status { font-size: 0.8rem; margin-top: 0.25rem; }
+    .dashboard-stat .status.ok { color: var(--green); }
+    .dashboard-stat .status.err { color: var(--red); }
+    .draft-card { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: start; background: var(--card); border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem; }
+    .draft-card-thumb { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: var(--bg); }
+    .draft-card-thumb.placeholder { background: var(--card); border: 1px dashed var(--muted); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: var(--muted); }
+    .draft-card-body { min-width: 0; }
+    .draft-card-title { font-weight: 600; margin: 0 0 0.25rem; }
+    .draft-card-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.35rem; }
+    .draft-card-preview { font-size: 0.875rem; color: var(--text); opacity: 0.9; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    a:hover .draft-card { outline: 1px solid var(--accent); outline-offset: 2px; }
+    @media (max-width: 500px) {
+      .draft-card { grid-template-columns: 1fr; }
+      .draft-card-thumb { width: 100%; height: 120px; }
+    }
+    /* Chat */
+    .chat-messages { min-height: 240px; max-height: 50vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--card); }
+    .chat-msg { margin-bottom: 1rem; }
+    .chat-msg.user { text-align: right; }
+    .chat-msg .bubble { display: inline-block; max-width: 85%; padding: 0.6rem 1rem; border-radius: 12px; text-align: left; white-space: pre-wrap; word-break: break-word; }
+    .chat-msg.user .bubble { background: var(--accent); color: var(--bg); }
+    .chat-msg.model .bubble { background: var(--card); color: var(--text); }
+    .chat-msg .role { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .chat-form { display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; }
+    .chat-form input { flex: 1; min-width: 120px; background: var(--card); border: 1px solid var(--card); border-radius: 8px; color: var(--text); padding: 0.6rem 1rem; font-size: 16px; }
+    .chat-form input:focus { outline: none; border-color: var(--accent); }
+    @media (max-width: 600px) {
+      .container { padding: 0.75rem; }
+      nav a { font-size: 0.9rem; }
+      .btn { padding: 0.6rem 0.75rem; }
+      .card { padding: 0.75rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a href="#/" id="nav-dashboard">Dashboard</a>
+      <a href="#/products" id="nav-products">Products</a>
+      <a href="#/chat" id="nav-chat">Chat</a>
+      <a href="#/prompts" id="nav-prompts">Prompts</a>
+      <a href="#/scheduling" id="nav-scheduling">Scheduling</a>
+      <a href="#/analytics" id="nav-analytics">Analytics</a>
+      <a href="#/settings" id="nav-settings">Settings</a>
+    </nav>
+
+    <div id="view-dashboard">
+      <h1>Content Dashboard</h1>
+      <p class="muted" style="margin-bottom: 1rem;">Generate posts from your product catalog, review drafts, and publish to Instagram, X, and LinkedIn.</p>
+
+      <div id="dashboard-summary" class="dashboard-summary">
+        <div class="dashboard-stat"><span class="value" id="stat-drafts">–</span><span class="label">Drafts</span></div>
+        <div class="dashboard-stat"><span class="value" id="stat-products">–</span><span class="label">Products</span></div>
+        <div class="dashboard-stat"><span class="value" id="stat-gemini">–</span><span class="label">Gemini</span><span class="status" id="stat-gemini-status"></span></div>
+        <div class="dashboard-stat"><span class="value" id="stat-social">–</span><span class="label">Social accounts</span><span class="status" id="stat-social-status"></span></div>
+      </div>
+
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1rem; margin: 0 0 0.5rem;">Create new draft</h2>
+        <div class="btn-row" style="flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+          <button type="button" class="btn" id="btn-generate">Generate post</button>
+          <label class="muted" style="display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+            Optimize for
+            <select id="generate-platform" style="background: var(--bg); color: var(--text); border: 1px solid var(--card); border-radius: 6px; padding: 0.4rem 0.6rem;">
+              <option value="Instagram">Instagram</option>
+              <option value="X">X (Twitter)</option>
+              <option value="LinkedIn">LinkedIn</option>
+            </select>
+          </label>
+          <label class="muted" style="display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+            With picture
+            <select id="generate-with-picture" style="background: var(--bg); color: var(--text); border: 1px solid var(--card); border-radius: 6px; padding: 0.4rem 0.6rem;">
+              <option value="0">No</option>
+              <option value="1">Yes</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Recent drafts</h2>
+      <p class="muted" style="margin-bottom: 0.75rem;" id="drafts-subtitle">Click a draft to edit the caption and publish.</p>
+      <div id="drafts-list"></div>
+    </div>
+
+    <div id="view-draft" class="hidden">
+      <h1 id="draft-title">Draft</h1>
+      <div class="card">
+        <div id="draft-product"></div>
+        <img id="draft-img" class="draft-image hidden" alt="" />
+        <p style="margin: 1rem 0 0.25rem;">Caption</p>
+        <textarea id="draft-caption" placeholder="Caption..."></textarea>
+        <div class="btn-row" style="margin-top: 1rem;">
+          <button type="button" class="btn" id="btn-save-caption">Save caption</button>
+          <button type="button" class="btn secondary" id="btn-regenerate">Regenerate caption</button>
+          <button type="button" class="btn secondary" id="btn-suggest-image">Suggest image</button>
+          <span style="display:inline-flex;align-items:center;gap:0.35rem;">
+            <button type="button" class="btn secondary" id="btn-generate-image" title="Generate image via Vertex AI (set project in Settings)">Generate image</button>
+            <label class="muted" style="margin:0;font-size:0.85rem;">Aspect <select id="draft-image-aspect" style="background:var(--card);color:var(--text);border:1px solid var(--card);border-radius:6px;padding:0.25rem 0.5rem;"><option value="1:1">1:1 (IG)</option><option value="16:9">16:9 (X)</option><option value="9:16">9:16</option></select></label>
+          </span>
+          <button type="button" class="btn danger" id="btn-discard">Discard draft</button>
+        </div>
+        <div id="image-concept-box" class="card muted" style="margin-top: 1rem; display: none;"></div>
+        <p style="margin: 1.25rem 0 0.5rem;">Publish to</p>
+        <label><input type="checkbox" id="pub-ig" checked /> Instagram</label>
+        <label><input type="checkbox" id="pub-x" checked /> X (Twitter)</label>
+        <label><input type="checkbox" id="pub-li" checked /> LinkedIn</label>
+        <div style="margin-top: 1rem;">
+          <button type="button" class="btn" id="btn-publish">Publish</button>
+          <button type="button" class="btn secondary" id="btn-schedule-later">Schedule for later</button>
+        </div>
+        <div id="publish-results" class="publish-results hidden"></div>
+      </div>
+      <div id="schedule-later-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:100;">
+        <div class="card" style="max-width: 400px; width: 90%; padding: 1.5rem;">
+          <h2 style="font-size: 1.1rem; margin: 0 0 1rem;">Schedule post</h2>
+          <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.75rem;">Choose when to publish this draft. The post will be sent automatically at that time (API must be running).</p>
+          <label class="muted" style="display:block; margin-bottom: 0.25rem;">Date <input type="date" id="sched-post-date" required style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+          <label class="muted" style="display:block; margin: 0.5rem 0 0.25rem;">Time <input type="time" id="sched-post-time" value="09:00" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+          <p class="muted" style="font-size: 0.875rem; margin: 0.75rem 0 0.35rem;">Platforms</p>
+          <label><input type="checkbox" id="sched-post-ig" checked /> Instagram</label>
+          <label><input type="checkbox" id="sched-post-x" checked /> X</label>
+          <label><input type="checkbox" id="sched-post-li" checked /> LinkedIn</label>
+          <div class="btn-row" style="margin-top: 1rem;">
+            <button type="button" class="btn" id="sched-post-save">Schedule</button>
+            <button type="button" class="btn secondary" id="sched-post-cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <a href="#/" class="btn secondary">← Back to drafts</a>
+    </div>
+
+    <div id="view-products" class="hidden">
+      <h1>Products</h1>
+      <p class="muted" style="margin-bottom: 1rem;">Create a draft or edit a product. Add new products to the catalog, or import/export as JSON/CSV.</p>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1rem; margin: 0 0 0.5rem;">Add product</h2>
+        <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.5rem;">Add a new product to the catalog (id, name, description, features, price, image URL).</p>
+        <a href="#/product-edit/new" class="btn">+ Add product</a>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1rem; margin: 0 0 0.5rem;">Import / Export catalog</h2>
+        <div class="btn-row">
+          <a href="#" id="products-export-json" class="btn secondary">Export JSON</a>
+          <a href="#" id="products-export-csv" class="btn secondary">Export CSV</a>
+          <label class="btn secondary" style="margin: 0;">
+            <input type="file" id="products-import-file" accept=".json,.csv" style="display: none;" />
+            Import file…
+          </label>
+          <span id="products-import-status" class="muted" style="font-size: 0.875rem;"></span>
+        </div>
+      </div>
+      <p class="muted" style="margin-bottom: 0.5rem;">When creating a draft: optimize for <select id="products-generate-platform" style="background: var(--card); color: var(--text); border: 1px solid var(--card); border-radius: 6px; padding: 0.4rem 0.6rem;">
+        <option value="Instagram">Instagram</option>
+        <option value="X">X (Twitter)</option>
+        <option value="LinkedIn">LinkedIn</option>
+      </select> · with picture <select id="products-generate-with-picture" style="background: var(--card); color: var(--text); border: 1px solid var(--card); border-radius: 6px; padding: 0.4rem 0.6rem;">
+        <option value="0">No</option>
+        <option value="1">Yes</option>
+      </select></p>
+      <div id="products-list"></div>
+    </div>
+
+    <div id="view-product-edit" class="hidden">
+      <h1 id="product-edit-title">Edit product</h1>
+      <p class="muted" style="margin-bottom: 1rem;">Update product text and upload reference files (PDFs, images, docs) for content generation.</p>
+      <div class="card">
+        <form id="product-edit-form">
+          <p id="pe-id-wrap" class="hidden"><label>Product ID <input type="text" id="pe-id" required placeholder="e.g. my-product-1" style="width:100%;padding:0.5rem;" /></label></p>
+          <p><label>Name <input type="text" id="pe-name" required style="width:100%;padding:0.5rem;" /></label></p>
+          <p><label>Description <textarea id="pe-description" rows="3" style="width:100%;padding:0.5rem;"></textarea></label></p>
+          <p><label>Features (one per line or comma-separated) <textarea id="pe-features" rows="2" style="width:100%;padding:0.5rem;"></textarea></label></p>
+          <p><label>Price <input type="text" id="pe-price" style="width:100%;padding:0.5rem;" /></label></p>
+          <p><label>Image URL <input type="url" id="pe-image-url" style="width:100%;padding:0.5rem;" placeholder="https://..." /></label></p>
+          <button type="submit" class="btn">Save product</button>
+        </form>
+      </div>
+      <div id="pe-ref-card" class="card" style="margin-top: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Reference files</h2>
+        <p class="muted" style="margin-bottom: 0.5rem;">Upload pictures, PDFs, or docs to use as context when generating captions and image concepts.</p>
+        <input type="file" id="pe-ref-file" accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg,.gif,.webp" />
+        <button type="button" class="btn secondary" id="pe-ref-upload">Upload</button>
+        <ul id="pe-ref-list" style="margin-top: 1rem; list-style: none; padding: 0;"></ul>
+      </div>
+      <a href="#/products" class="btn secondary" style="margin-top: 1rem;">← Back to products</a>
+    </div>
+
+    <div id="view-analytics" class="hidden">
+      <h1>Analytics</h1>
+      <p class="muted" style="margin-bottom: 1rem;">Publish history and engagement (likes, comments, shares) from Instagram, X, and LinkedIn. Data is recorded when you publish from a draft; use Refresh to fetch latest counts from the platforms.</p>
+      <div class="card" style="margin-bottom: 1rem;">
+        <div class="btn-row" style="margin-bottom: 0.75rem;">
+          <button type="button" class="btn" id="analytics-refresh">Refresh engagement</button>
+          <span class="muted" id="analytics-status" style="font-size: 0.875rem;"></span>
+        </div>
+        <div id="analytics-table-wrap" style="overflow-x: auto;">
+          <table id="analytics-table" style="width:100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+              <tr style="text-align:left; border-bottom: 1px solid var(--card);">
+                <th style="padding: 0.5rem 0.75rem;">Product / Draft</th>
+                <th style="padding: 0.5rem 0.75rem;">Platform</th>
+                <th style="padding: 0.5rem 0.75rem;">Post ID</th>
+                <th style="padding: 0.5rem 0.75rem;">Published</th>
+                <th style="padding: 0.5rem 0.75rem;">Likes</th>
+                <th style="padding: 0.5rem 0.75rem;">Comments</th>
+                <th style="padding: 0.5rem 0.75rem;">Shares</th>
+              </tr>
+            </thead>
+            <tbody id="analytics-tbody"></tbody>
+          </table>
+        </div>
+        <p id="analytics-empty" class="muted hidden" style="margin-top: 0.75rem;">No published posts yet. Publish a draft to see it here.</p>
+      </div>
+    </div>
+
+    <div id="view-settings" class="hidden">
+      <h1>Settings</h1>
+      <p class="muted" style="margin-bottom: 1rem;">Connect Gemini and your social accounts. Values are stored locally (data/settings.json).</p>
+      <div id="settings-status" class="card muted" style="margin-bottom: 1rem;"></div>
+      <p class="muted" style="font-size: 0.875rem; margin-bottom: 1rem;">Backend must be running for Save to work: <code>cd systems/social-content-service && uvicorn api:app --port 5000</code></p>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Google Gemini</h2>
+        <p class="muted" style="font-size: 0.875rem;">API key from <a href="https://aistudio.google.com" target="_blank" rel="noopener">aistudio.google.com</a></p>
+        <label>API Key <input type="password" id="set-gemini-api-key" placeholder="Leave blank to keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <button type="button" class="btn" id="btn-save-gemini" style="margin-top:0.5rem;">Save Gemini</button>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Brand voice</h2>
+        <p class="muted" style="font-size: 0.875rem;">Hint for caption tone (e.g. friendly, professional)</p>
+        <input type="text" id="set-brand-voice" placeholder="friendly, professional, enthusiastic" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" />
+        <button type="button" class="btn secondary" id="btn-save-brand" style="margin-top:0.5rem;">Save</button>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Meta / Instagram</h2>
+        <p class="muted" style="font-size: 0.875rem;">From <a href="https://developers.facebook.com" target="_blank" rel="noopener">developers.facebook.com</a> – Page access token and IG Business account ID</p>
+        <label>Page access token <input type="password" id="set-meta-token" placeholder="Leave blank to keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Instagram account ID <input type="text" id="set-ig-account-id" placeholder="e.g. 17841400008460000" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <div class="btn-row" style="margin-top:0.5rem;">
+          <button type="button" class="btn" id="btn-save-ig">Save Instagram</button>
+          <button type="button" class="btn secondary" id="btn-refresh-meta-token" title="Refresh token (needs META_APP_ID and META_APP_SECRET)">Refresh token</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">X (Twitter)</h2>
+        <p class="muted" style="font-size: 0.875rem;">From <a href="https://developer.twitter.com" target="_blank" rel="noopener">developer.twitter.com</a> – OAuth 1.0a or Bearer</p>
+        <label>API Key <input type="password" id="set-x-api-key" placeholder="Keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">API Secret <input type="password" id="set-x-api-secret" placeholder="Keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Access token <input type="password" id="set-x-access-token" placeholder="Keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Access token secret <input type="password" id="set-x-access-token-secret" placeholder="Keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Bearer token (optional) <input type="password" id="set-x-bearer-token" placeholder="Keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <button type="button" class="btn" id="btn-save-x" style="margin-top:0.5rem;">Save X</button>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">LinkedIn</h2>
+        <p class="muted" style="font-size: 0.875rem;">From <a href="https://www.linkedin.com/developers" target="_blank" rel="noopener">linkedin.com/developers</a></p>
+        <label>Access token <input type="password" id="set-linkedin-token" placeholder="Keep existing" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Person URN <input type="text" id="set-linkedin-urn" placeholder="urn:li:person:xxx" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <div class="btn-row" style="margin-top:0.5rem;">
+          <button type="button" class="btn" id="btn-save-linkedin">Save LinkedIn</button>
+          <button type="button" class="btn secondary" id="btn-refresh-linkedin-token" title="Refresh token (needs LINKEDIN_REFRESH_TOKEN, client ID/secret)">Refresh token</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Vertex AI (image generation)</h2>
+        <p class="muted" style="font-size: 0.875rem;">For <code>POST /image-generate</code> (product images via Imagen). Enable Vertex AI API; use Application Default Credentials or a service account.</p>
+        <label>Google Cloud Project ID <input type="text" id="set-vertex-project" placeholder="your-gcp-project-id" autocomplete="off" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Vertex AI location <input type="text" id="set-vertex-location" placeholder="us-central1" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <label style="display:block;margin-top:0.5rem;">Image model <input type="text" id="set-vertex-model" placeholder="image-generation-006" style="width:100%;padding:0.5rem;margin-top:0.25rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+        <button type="button" class="btn" id="btn-save-vertex" style="margin-top:0.5rem;">Save Vertex AI</button>
+      </div>
+    </div>
+
+    <div id="view-scheduling" class="hidden">
+      <h1>Scheduling &amp; automation</h1>
+      <p class="muted" style="margin-bottom: 1rem;">Run the pipeline once from the UI, or set up cron/systemd/scheduler for automatic runs.</p>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Run now</h2>
+        <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.75rem;">Run the pipeline once: picks the next product (round‑robin), generates a caption, then either saves a draft or publishes to the selected platforms. Same as <code>run.py --draft-only</code> or <code>run.py</code>. Requires the API on port 5000.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-run-draft">Run draft job now</button>
+        </div>
+        <p class="muted" style="font-size: 0.8rem; margin-top: 0.25rem;">Sequential product → generate caption → save as draft (no publish).</p>
+        <div style="margin-top: 1rem;">
+          <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.5rem;">Publish run (generate + publish to selected platforms):</p>
+          <div class="btn-row" style="margin-bottom: 0.5rem;">
+            <label><input type="checkbox" id="run-pub-ig" checked /> Instagram</label>
+            <label><input type="checkbox" id="run-pub-x" checked /> X</label>
+            <label><input type="checkbox" id="run-pub-li" checked /> LinkedIn</label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btn-run-publish">Run publish job now</button>
+          </div>
+        </div>
+        <div id="run-result-box" class="hidden" style="margin-top: 1rem; padding: 0.75rem; background: var(--bg); border-radius: 8px; border: 1px solid var(--card);">
+          <p style="font-weight: 600; margin: 0 0 0.35rem; font-size: 0.95rem;">Last run</p>
+          <div id="run-result-content" style="font-size: 0.875rem; color: var(--text);"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Calendar view</h2>
+        <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.75rem;">When your scheduled jobs will run this month.</p>
+        <div class="btn-row" style="margin-bottom: 0.75rem;">
+          <button type="button" class="btn secondary" id="cal-prev" aria-label="Previous month">←</button>
+          <span id="cal-month-label" style="min-width: 10rem; text-align: center; font-weight: 600;"></span>
+          <button type="button" class="btn secondary" id="cal-next" aria-label="Next month">→</button>
+        </div>
+        <div id="cal-grid-wrap" style="overflow-x: auto;">
+          <table id="cal-grid" style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--card);">
+                <th style="padding: 0.35rem; width: 14%;">Sun</th>
+                <th style="padding: 0.35rem; width: 14%;">Mon</th>
+                <th style="padding: 0.35rem; width: 14%;">Tue</th>
+                <th style="padding: 0.35rem; width: 14%;">Wed</th>
+                <th style="padding: 0.35rem; width: 14%;">Thu</th>
+                <th style="padding: 0.35rem; width: 14%;">Fri</th>
+                <th style="padding: 0.35rem; width: 14%;">Sat</th>
+              </tr>
+            </thead>
+            <tbody id="cal-body"></tbody>
+          </table>
+        </div>
+        <p id="cal-empty" class="muted hidden" style="margin-top: 0.5rem; font-size: 0.875rem;">No scheduled jobs or posts this month. Add a schedule below or schedule a draft from the draft view.</p>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Scheduled posts</h2>
+        <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.75rem;">Drafts you chose to publish at a specific date and time. They appear on the calendar above and are published automatically when the API is running.</p>
+        <div id="scheduled-posts-list" style="margin-top: 0.5rem;"></div>
+      </div>
+      <div id="edit-scheduled-post-modal" class="modal-overlay hidden">
+        <div class="card" style="max-width:400px;width:90%;padding:1.5rem;">
+          <h2 style="font-size:1.1rem;margin:0 0 1rem;">Reschedule post</h2>
+          <label class="muted">Date <input type="date" id="edit-sp-date" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+          <label class="muted" style="display:block;margin-top:0.5rem;">Time <input type="time" id="edit-sp-time" value="09:00" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+          <p class="muted" style="margin:0.75rem 0 0.35rem;">Platforms</p>
+          <label><input type="checkbox" id="edit-sp-ig" checked /> Instagram</label>
+          <label><input type="checkbox" id="edit-sp-x" checked /> X</label>
+          <label><input type="checkbox" id="edit-sp-li" checked /> LinkedIn</label>
+          <div class="btn-row" style="margin-top:1rem;">
+            <button type="button" class="btn" id="edit-sp-save">Save</button>
+            <button type="button" class="btn secondary" id="edit-sp-cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Schedule builder</h2>
+        <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.75rem;">Create a recurring job (e.g. publish at 9am daily). Stored in the backend database; the API runs jobs when due. Requires the API to be running.</p>
+        <div style="display: grid; gap: 0.75rem; max-width: 400px;">
+          <label class="muted">Name <input type="text" id="sched-name" placeholder="e.g. Daily draft" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+          <label class="muted">Type
+            <select id="sched-type" style="width:100%;padding:0.5rem;background:var(--bg);color:var(--text);border:1px solid var(--card);border-radius:6px;">
+              <option value="draft-only">Draft only (generate, save for review)</option>
+              <option value="publish">Publish (generate and publish)</option>
+            </select>
+          </label>
+          <label class="muted">Time (e.g. 09:00) <input type="text" id="sched-time" placeholder="09:00" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label>
+          <label class="muted">Repeat
+            <select id="sched-repeat" style="width:100%;padding:0.5rem;background:var(--bg);color:var(--text);border:1px solid var(--card);border-radius:6px;">
+              <option value="daily">Daily</option>
+              <option value="weekdays">Weekdays (Mon–Fri)</option>
+              <option value="weekly">Weekly</option>
+            </select>
+          </label>
+          <div id="sched-weekday-row" class="hidden">
+            <label class="muted">Day of week
+              <select id="sched-weekday" style="width:100%;padding:0.5rem;background:var(--bg);color:var(--text);border:1px solid var(--card);border-radius:6px;">
+                <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option>
+              </select>
+            </label>
+          </div>
+          <label class="muted">Product
+            <select id="sched-product" style="width:100%;padding:0.5rem;background:var(--bg);color:var(--text);border:1px solid var(--card);border-radius:6px;">
+              <option value="">Any (sequential)</option>
+            </select>
+          </label>
+          <p class="muted" style="font-size:0.8rem;margin:-0.25rem 0 0;">Choose a product for this job, or leave “Any” for round‑robin.</p>
+          <div id="sched-platforms-row">
+            <span class="muted" style="display:block;margin-bottom:0.35rem;">Platforms (for publish)</span>
+            <label><input type="checkbox" id="sched-ig" checked /> Instagram</label>
+            <label><input type="checkbox" id="sched-x" checked /> X</label>
+            <label><input type="checkbox" id="sched-li" checked /> LinkedIn</label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="sched-save">Save schedule</button>
+            <button type="button" class="btn secondary hidden" id="sched-cancel-edit">Cancel</button>
+          </div>
+        </div>
+        <p class="muted" style="font-size: 0.875rem; margin-top: 0.75rem;">Saved schedules (run when the API is up):</p>
+        <div id="schedules-list" style="margin-top: 0.5rem;"></div>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Option A – Cron / systemd</h2>
+        <p class="muted" style="font-size: 0.875rem;">Run <code>boot/main.sh</code> or <code>run.py</code> on a schedule. See <code>scripts/cron.example</code> and <code>infra/systemd/README.md</code> in the repo.</p>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Option B – Scheduler service</h2>
+        <p class="muted" style="font-size: 0.875rem;">Use <code>systems/scheduler/run_scheduler.py</code> with <code>schedules.yaml</code> for cron-style jobs (draft-only or publish). See <code>systems/scheduler/README.md</code> and <code>docs/SCHEDULING_AND_RATE_LIMITS.md</code>.</p>
+      </div>
+    </div>
+
+    <div id="view-prompts" class="hidden">
+      <h1>Prompt templates</h1>
+      <p class="muted" style="margin-bottom: 1rem;">Edit the rules used when generating captions: general rules (hook, benefits, CTA, hashtags), per-platform tone/constraints/length, and optional per-product per-platform overrides. Stored in data/prompts.json or the database.</p>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">General rules (hook, benefits, CTA, hashtags)</h2>
+        <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.5rem;">Applied to all platforms unless overridden by platform-specific guidelines.</p>
+        <textarea id="prompts-general-rules" rows="3" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:8px;color:var(--text);resize:vertical;"></textarea>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Instagram</h2>
+        <p><label class="muted">Tone <input type="text" id="prompts-ig-tone" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" placeholder="e.g. visually engaging, lifestyle-oriented, warm" /></label></p>
+        <p><label class="muted">Constraints <input type="text" id="prompts-ig-constraints" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" placeholder="e.g. Include 3–5 hashtags. End with CTA." /></label></p>
+        <p><label class="muted">Length <input type="text" id="prompts-ig-length" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" placeholder="e.g. 2–4 short paragraphs" /></label></p>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">X (Twitter)</h2>
+        <p><label class="muted">Tone <input type="text" id="prompts-x-tone" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+        <p><label class="muted">Constraints <input type="text" id="prompts-x-constraints" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+        <p><label class="muted">Length <input type="text" id="prompts-x-length" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">LinkedIn</h2>
+        <p><label class="muted">Tone <input type="text" id="prompts-li-tone" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+        <p><label class="muted">Constraints <input type="text" id="prompts-li-constraints" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+        <p><label class="muted">Length <input type="text" id="prompts-li-length" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+      </div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.1rem; margin: 0 0 0.5rem;">Per-product, per-platform overrides</h2>
+        <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.75rem;">Optional: override tone, constraints, or length for a specific product on a specific platform. Leave blank to use the default platform rules above.</p>
+        <label class="muted" style="display:block; margin-bottom: 0.5rem;">Product <select id="prompts-product-select" style="width:100%;max-width:320px;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);"><option value="">— Select product —</option></select></label>
+        <div id="prompts-product-panels" class="hidden">
+          <div class="card" style="margin-top: 0.75rem; padding: 0.75rem;">
+            <h3 style="font-size: 1rem; margin: 0 0 0.5rem;">Brand voice (this product)</h3>
+            <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.5rem;">Override the default brand voice (from Settings) for captions generated for this product. Leave blank to use the global brand voice.</p>
+            <p><label class="muted">Brand voice <input type="text" id="prompts-product-brand-voice" placeholder="e.g. friendly, professional, enthusiastic" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+          </div>
+          <div class="card" style="margin-top: 0.75rem; padding: 0.75rem;">
+            <h3 style="font-size: 1rem; margin: 0 0 0.5rem;">Instagram (this product)</h3>
+            <p><label class="muted">Tone <input type="text" id="prompts-product-ig-tone" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" placeholder="Override or leave blank" /></label></p>
+            <p><label class="muted">Constraints <input type="text" id="prompts-product-ig-constraints" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+            <p><label class="muted">Length <input type="text" id="prompts-product-ig-length" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+          </div>
+          <div class="card" style="margin-top: 0.75rem; padding: 0.75rem;">
+            <h3 style="font-size: 1rem; margin: 0 0 0.5rem;">X (Twitter) (this product)</h3>
+            <p><label class="muted">Tone <input type="text" id="prompts-product-x-tone" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+            <p><label class="muted">Constraints <input type="text" id="prompts-product-x-constraints" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+            <p><label class="muted">Length <input type="text" id="prompts-product-x-length" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+          </div>
+          <div class="card" style="margin-top: 0.75rem; padding: 0.75rem;">
+            <h3 style="font-size: 1rem; margin: 0 0 0.5rem;">LinkedIn (this product)</h3>
+            <p><label class="muted">Tone <input type="text" id="prompts-product-li-tone" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+            <p><label class="muted">Constraints <input type="text" id="prompts-product-li-constraints" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+            <p><label class="muted">Length <input type="text" id="prompts-product-li-length" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--card);border-radius:6px;color:var(--text);" /></label></p>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn" id="prompts-save">Save prompts</button>
+    </div>
+
+    <div id="view-chat" class="hidden">
+      <h1>Chat with AI</h1>
+      <p class="muted" style="margin-bottom: 0.5rem;">Choose a product to talk about—the AI will use that product’s details and uploaded references (RAG). You can also attach docs (PDF, DOCX, TXT) and pictures; Gemini will use them in the conversation.</p>
+      <p style="margin-bottom: 0.5rem;">
+        <label class="muted">Talk about product: </label>
+        <select id="chat-product-select" style="background: var(--card); color: var(--text); border: 1px solid var(--card); border-radius: 6px; padding: 0.35rem 0.5rem;">
+          <option value="">General (no product)</option>
+        </select>
+      </p>
+      <div id="chat-generate-image-wrap" class="hidden" style="margin-bottom: 1rem;">
+        <div class="btn-row" style="align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <button type="button" class="btn secondary" id="chat-generate-image-btn">Generate product image</button>
+          <label class="muted" style="margin: 0; font-size: 0.875rem;">Aspect ratio
+            <select id="chat-image-aspect" style="background: var(--bg); color: var(--text); border: 1px solid var(--card); border-radius: 6px; padding: 0.35rem 0.5rem; margin-left: 0.25rem;">
+              <option value="1:1">1:1</option>
+              <option value="16:9">16:9</option>
+              <option value="9:16">9:16</option>
+              <option value="4:3">4:3</option>
+              <option value="3:4">3:4</option>
+            </select>
+          </label>
+        </div>
+        <div id="chat-generated-image-result" class="hidden" style="margin-top: 0.75rem;">
+          <p class="muted" style="font-size: 0.875rem; margin: 0 0 0.35rem;">Generated image</p>
+          <img id="chat-generated-image-preview" alt="Generated" style="max-width: 200px; max-height: 160px; border-radius: 8px; display: block; margin-bottom: 0.35rem;" />
+          <a id="chat-generated-image-link" href="#" target="_blank" rel="noopener" class="muted" style="font-size: 0.8rem;">Copy URL</a>
+        </div>
+      </div>
+      <div id="chat-messages" class="chat-messages"></div>
+      <div id="chat-push-actions" class="hidden" style="margin-bottom: 1rem; padding: 0.75rem; background: var(--card); border-radius: 8px;">
+        <p class="muted" style="font-size: 0.875rem; margin: 0 0 0.5rem;">Use last reply as caption</p>
+        <div class="btn-row" style="flex-wrap: wrap; gap: 0.5rem;">
+          <button type="button" class="btn secondary" id="chat-push-draft">Create draft</button>
+          <button type="button" class="btn" id="chat-push-publish">Publish to socials</button>
+        </div>
+      </div>
+      <div id="chat-publish-modal" class="modal-overlay hidden">
+        <div class="card" style="max-width: 360px; width: 90%; padding: 1.5rem;">
+          <h2 style="font-size: 1.1rem; margin: 0 0 1rem;">Publish to socials</h2>
+          <p class="muted" style="font-size: 0.875rem; margin-bottom: 0.75rem;">Publish the last AI reply as a post. Select product above if not already selected.</p>
+          <p class="muted" style="margin-bottom: 0.5rem;">Platforms</p>
+          <label><input type="checkbox" id="chat-pub-ig" checked /> Instagram</label>
+          <label><input type="checkbox" id="chat-pub-x" checked /> X</label>
+          <label><input type="checkbox" id="chat-pub-li" checked /> LinkedIn</label>
+          <div class="btn-row" style="margin-top: 1rem;">
+            <button type="button" class="btn" id="chat-pub-confirm">Publish</button>
+            <button type="button" class="btn secondary" id="chat-pub-cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <form id="chat-form" class="chat-form">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem;">
+          <input type="text" id="chat-input" placeholder="Type a message or attach docs/pictures for Gemini to use..." autocomplete="off" />
+          <div class="btn-row" style="align-items: center;">
+            <label class="muted" style="margin: 0; cursor: pointer; font-size: 0.875rem;">
+              <input type="file" id="chat-files" multiple accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg,.gif,.webp,image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" style="display: none;" />
+              + Attach docs or images
+            </label>
+            <span id="chat-files-list" class="muted" style="font-size: 0.8rem;"></span>
+          </div>
+        </div>
+        <button type="submit" class="btn" id="chat-send">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const API_BASE = 'http://127.0.0.1:5000';
+    let currentDraftId = null;
+    let chatHistory = [];
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast ' + type;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function getHash() {
+      const h = window.location.hash.slice(1) || '/';
+      const [path, id] = h.split('/').filter(Boolean);
+      return { path: path || 'dashboard', id: id || null };
+    }
+
+    function showView(name) {
+      document.getElementById('view-dashboard').classList.toggle('hidden', name !== 'dashboard');
+      document.getElementById('view-draft').classList.toggle('hidden', name !== 'draft');
+      document.getElementById('view-products').classList.toggle('hidden', name !== 'products');
+      document.getElementById('view-product-edit').classList.toggle('hidden', name !== 'product-edit');
+      document.getElementById('view-chat').classList.toggle('hidden', name !== 'chat');
+      document.getElementById('view-settings').classList.toggle('hidden', name !== 'settings');
+      document.getElementById('view-analytics').classList.toggle('hidden', name !== 'analytics');
+      document.getElementById('view-scheduling').classList.toggle('hidden', name !== 'scheduling');
+      document.getElementById('view-prompts').classList.toggle('hidden', name !== 'prompts');
+      document.getElementById('nav-dashboard').classList.toggle('active', name === 'dashboard');
+      document.getElementById('nav-products').classList.toggle('active', name === 'products');
+      document.getElementById('nav-chat').classList.toggle('active', name === 'chat');
+      document.getElementById('nav-prompts').classList.toggle('active', name === 'prompts');
+      document.getElementById('nav-scheduling').classList.toggle('active', name === 'scheduling');
+      document.getElementById('nav-analytics').classList.toggle('active', name === 'analytics');
+      document.getElementById('nav-settings').classList.toggle('active', name === 'settings');
+    }
+
+    function formatDate(ts) {
+      if (!ts) return '–';
+      const d = new Date(ts * 1000);
+      const now = new Date();
+      const sameDay = d.toDateString() === now.toDateString();
+      if (sameDay) return 'Today ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const yesterday = new Date(now); yesterday.setDate(yesterday.getDate() - 1);
+      if (d.toDateString() === yesterday.toDateString()) return 'Yesterday ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    async function loadDashboardSummary() {
+      const statDrafts = document.getElementById('stat-drafts');
+      const statProducts = document.getElementById('stat-products');
+      const statGemini = document.getElementById('stat-gemini');
+      const statGeminiStatus = document.getElementById('stat-gemini-status');
+      const statSocial = document.getElementById('stat-social');
+      const statSocialStatus = document.getElementById('stat-social-status');
+      try {
+        const [draftsRes, productsRes, settingsRes] = await Promise.all([
+          fetch(API_BASE + '/drafts'),
+          fetch(API_BASE + '/products'),
+          fetch(API_BASE + '/settings')
+        ]);
+        const draftsData = await draftsRes.json().catch(() => ({}));
+        const productsData = await productsRes.json().catch(() => ({}));
+        const settingsData = await settingsRes.json().catch(() => ({}));
+        const draftCount = (draftsData.drafts || []).length;
+        const productCount = (productsData.products || []).length;
+        statDrafts.textContent = draftCount;
+        statProducts.textContent = productCount;
+        const geminiOk = settingsData.gemini && settingsData.gemini.connected;
+        statGemini.textContent = geminiOk ? 'On' : 'Off';
+        statGeminiStatus.textContent = geminiOk ? '' : 'Not connected';
+        statGeminiStatus.className = 'status ' + (geminiOk ? 'ok' : 'err');
+        let socialCount = 0;
+        if (settingsData.instagram && settingsData.instagram.connected) socialCount++;
+        if (settingsData.x && settingsData.x.connected) socialCount++;
+        if (settingsData.linkedin && settingsData.linkedin.connected) socialCount++;
+        statSocial.textContent = socialCount + ' / 3';
+        statSocialStatus.textContent = socialCount === 0 ? 'None connected' : (socialCount === 3 ? 'All connected' : '');
+        statSocialStatus.className = 'status ' + (socialCount > 0 ? 'ok' : 'err');
+      } catch (_) {
+        statDrafts.textContent = '–';
+        statProducts.textContent = '–';
+        statGemini.textContent = '–';
+        statGeminiStatus.textContent = 'API unreachable';
+        statGeminiStatus.className = 'status err';
+        statSocial.textContent = '–';
+        statSocialStatus.className = 'status err';
+      }
+    }
+
+    async function loadDrafts() {
+      const list = document.getElementById('drafts-list');
+      const subtitle = document.getElementById('drafts-subtitle');
+      list.innerHTML = '<span class="muted">Loading…</span>';
+      loadDashboardSummary();
+      try {
+        const r = await fetch(API_BASE + '/drafts');
+        const data = await r.json();
+        const drafts = data.drafts || [];
+        if (drafts.length === 0) {
+          list.innerHTML = '<p class="muted">No drafts yet. Use "Generate post" above to create one from your product catalog.</p>';
+          subtitle.textContent = 'No drafts yet.';
+          return;
+        }
+        subtitle.textContent = drafts.length + ' draft' + (drafts.length !== 1 ? 's' : '') + ' — click to edit caption and publish.';
+        list.innerHTML = drafts.map(d => {
+          const thumb = d.image_url
+            ? '<img class="draft-card-thumb" src="' + escapeHtml(d.image_url) + '" alt="" loading="lazy" />'
+            : '<div class="draft-card-thumb placeholder">No image</div>';
+          const meta = [formatDate(d.created), d.product_id ? 'Product: ' + escapeHtml(d.product_id) : '', (d.caption_length || 0) + ' chars'].filter(Boolean).join(' · ');
+          return `
+          <a href="#/draft/${encodeURIComponent(d.id)}" style="text-decoration: none; color: inherit; display: block;">
+            <div class="draft-card">
+              ${thumb}
+              <div class="draft-card-body">
+                <div class="draft-card-title">${escapeHtml(d.product_name || d.id)}</div>
+                <div class="draft-card-meta">${escapeHtml(meta)}</div>
+                <div class="draft-card-preview">${escapeHtml(d.caption_preview || '')}</div>
+              </div>
+            </div>
+          </a>`;
+        }).join('');
+      } catch (e) {
+        list.innerHTML = '<p class="muted" style="color: var(--red);">Failed to load drafts. Is the API running on port 5000?</p>';
+        subtitle.textContent = '';
+      }
+    }
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    async function loadDraft(id) {
+      currentDraftId = id;
+      document.getElementById('draft-title').textContent = 'Draft: ' + id;
+      const productEl = document.getElementById('draft-product');
+      const captionEl = document.getElementById('draft-caption');
+      const imgEl = document.getElementById('draft-img');
+        const resultsEl = document.getElementById('publish-results');
+      resultsEl.classList.add('hidden');
+      document.getElementById('image-concept-box').style.display = 'none';
+      try {
+        const r = await fetch(API_BASE + '/drafts/' + encodeURIComponent(id));
+        if (!r.ok) throw new Error(r.status === 404 ? 'Draft not found' : await r.text());
+        const data = await r.json();
+        productEl.setAttribute('data-product-id', data.product_id || '');
+        productEl.innerHTML = '<strong>' + escapeHtml(data.product_name || '') + '</strong> (product: ' + escapeHtml(data.product_id || '') + ')';
+        captionEl.value = data.caption || '';
+        if (data.image_url) {
+          imgEl.src = data.image_url;
+          imgEl.alt = data.product_name || '';
+          imgEl.classList.remove('hidden');
+        } else {
+          imgEl.classList.add('hidden');
+        }
+      } catch (e) {
+        productEl.innerHTML = '<span style="color: var(--red);">' + escapeHtml(e.message) + '</span>';
+      }
+    }
+
+    document.getElementById('btn-generate').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-generate');
+      btn.disabled = true;
+      btn.textContent = 'Generating…';
+      const platform = document.getElementById('generate-platform').value;
+      const withPicture = document.getElementById('generate-with-picture').value === '1';
+      try {
+        const r = await fetch(API_BASE + '/drafts/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ platform_hint: platform, with_picture: withPicture }) });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || data.message || 'Generate failed');
+        showToast('Draft created: ' + (data.product_name || data.id));
+        loadDrafts();
+        window.location.hash = '#/draft/' + data.id;
+        showView('draft');
+        loadDraft(data.id);
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Generate post';
+    });
+
+    document.getElementById('btn-save-caption').addEventListener('click', async () => {
+      if (!currentDraftId) return;
+      const caption = document.getElementById('draft-caption').value;
+      try {
+        const r = await fetch(API_BASE + '/drafts/' + encodeURIComponent(currentDraftId), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ caption: caption })
+        });
+        if (!r.ok) throw new Error((await r.json()).detail || 'Save failed');
+        showToast('Caption saved');
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    });
+
+    document.getElementById('btn-generate-image').addEventListener('click', async () => {
+      if (!currentDraftId) return;
+      const productId = document.getElementById('draft-product').getAttribute('data-product-id');
+      const box = document.getElementById('image-concept-box');
+      const conceptEl = box.querySelector('p');
+      const concept = conceptEl ? conceptEl.textContent.trim() : '';
+      const aspectRatio = document.getElementById('draft-image-aspect') ? document.getElementById('draft-image-aspect').value : '1:1';
+      const btn = document.getElementById('btn-generate-image');
+      btn.disabled = true;
+      try {
+        const r = await fetch(API_BASE + '/image-generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            product_id: productId || undefined,
+            aspect_ratio: aspectRatio,
+            concept: concept || undefined
+          })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Image generation failed');
+        const imageUrl = data.url ? (API_BASE + (data.url.startsWith('/') ? data.url : '/' + data.url)) : '';
+        if (!imageUrl) throw new Error('No image URL returned');
+        const ru = await fetch(API_BASE + '/drafts/' + encodeURIComponent(currentDraftId), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_url: imageUrl })
+        });
+        if (!ru.ok) throw new Error((await ru.json()).detail || 'Failed to update draft');
+        document.getElementById('draft-img').src = imageUrl;
+        document.getElementById('draft-img').classList.remove('hidden');
+        showToast('Image generated and set on draft');
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+      btn.disabled = false;
+    });
+
+    document.getElementById('btn-publish').addEventListener('click', async () => {
+      if (!currentDraftId) return;
+      const payload = {
+        instagram: document.getElementById('pub-ig').checked,
+        x: document.getElementById('pub-x').checked,
+        linkedin: document.getElementById('pub-li').checked
+      };
+      const btn = document.getElementById('btn-publish');
+      btn.disabled = true;
+      const resultsEl = document.getElementById('publish-results');
+      resultsEl.classList.remove('hidden');
+      resultsEl.innerHTML = 'Publishing…';
+      try {
+        const r = await fetch(API_BASE + '/drafts/' + encodeURIComponent(currentDraftId) + '/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Publish failed');
+        resultsEl.innerHTML = (data.results || []).map(x => 
+          `<span>${x.platform}: ${x.success ? '✓ ' + (x.post_id || '') : '✗ ' + (x.error || '')}</span>`
+        ).join('');
+        showToast('Publish completed');
+      } catch (e) {
+        resultsEl.innerHTML = '<span style="color: var(--red);">' + escapeHtml(e.message) + '</span>';
+        showToast(e.message, 'error');
+      }
+      btn.disabled = false;
+    });
+
+    document.getElementById('btn-suggest-image').addEventListener('click', async () => {
+      const productId = document.getElementById('draft-product').getAttribute('data-product-id');
+      const box = document.getElementById('image-concept-box');
+      box.style.display = 'block';
+      box.innerHTML = 'Generating image concept…';
+      try {
+        const r = await fetch(API_BASE + '/image-concept', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product_id: productId || undefined })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Failed');
+        box.innerHTML = '<strong>Image concept</strong><p style="margin-top: 0.5rem; white-space: pre-wrap;">' + escapeHtml(data.concept || '') + '</p>';
+      } catch (e) {
+        box.innerHTML = '<span style="color: var(--red);">' + escapeHtml(e.message) + '</span>';
+      }
+    });
+
+    document.getElementById('btn-schedule-later').addEventListener('click', () => {
+      if (!currentDraftId) return;
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      document.getElementById('sched-post-date').value = d.toISOString().slice(0, 10);
+      document.getElementById('sched-post-time').value = '09:00';
+      document.getElementById('sched-post-ig').checked = true;
+      document.getElementById('sched-post-x').checked = true;
+      document.getElementById('sched-post-li').checked = true;
+      document.getElementById('schedule-later-modal').classList.remove('hidden');
+    });
+    document.getElementById('sched-post-cancel').addEventListener('click', () => {
+      document.getElementById('schedule-later-modal').classList.add('hidden');
+    });
+    document.getElementById('sched-post-save').addEventListener('click', async () => {
+      if (!currentDraftId) return;
+      const dateVal = document.getElementById('sched-post-date').value;
+      const timeVal = document.getElementById('sched-post-time').value || '09:00';
+      if (!dateVal) { showToast('Pick a date', 'error'); return; }
+      const scheduledAt = dateVal + 'T' + timeVal + ':00';
+      const payload = {
+        draft_id: currentDraftId,
+        scheduled_at: scheduledAt,
+        platforms: {
+          instagram: document.getElementById('sched-post-ig').checked,
+          x: document.getElementById('sched-post-x').checked,
+          linkedin: document.getElementById('sched-post-li').checked
+        }
+      };
+      try {
+        const r = await fetch(API_BASE + '/scheduled-posts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.detail || 'Schedule failed');
+        document.getElementById('schedule-later-modal').classList.add('hidden');
+        showToast('Post scheduled for ' + scheduledAt.replace('T', ' '));
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    });
+
+    document.getElementById('btn-discard').addEventListener('click', async () => {
+      if (!currentDraftId) return;
+      if (!confirm('Discard this draft? It cannot be undone.')) return;
+      try {
+        const r = await fetch(API_BASE + '/drafts/' + encodeURIComponent(currentDraftId), { method: 'DELETE' });
+        if (!r.ok) throw new Error((await r.json()).detail || 'Discard failed');
+        showToast('Draft discarded');
+        window.location.hash = '#/';
+        showView('dashboard');
+        loadDrafts();
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    });
+
+    document.getElementById('btn-regenerate').addEventListener('click', async () => {
+      if (!currentDraftId) return;
+      const productId = document.getElementById('draft-product').getAttribute('data-product-id');
+      if (!productId) { showToast('Open Products and create a new draft for this product.', 'success'); return; }
+      const btn = document.getElementById('btn-regenerate');
+      btn.disabled = true;
+      try {
+        const r = await fetch(API_BASE + '/drafts/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product_id: productId })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Regenerate failed');
+        showToast('New draft created');
+        currentDraftId = data.id;
+        window.location.hash = '#/draft/' + data.id;
+        loadDraft(data.id);
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+      btn.disabled = false;
+    });
+
+    async function loadProducts() {
+      const list = document.getElementById('products-list');
+      list.innerHTML = '<span class="muted">Loading…</span>';
+      try {
+        const r = await fetch(API_BASE + '/products');
+        const data = await r.json();
+        if (!data.products || data.products.length === 0) {
+          list.innerHTML = '<p class="muted">No products in catalog. <a href="#/product-edit/new" class="btn" style="margin-top: 0.5rem;">+ Add product</a></p>';
+          return;
+        }
+        list.innerHTML = data.products.map(p => `
+          <div class="card">
+            <strong>${escapeHtml(p.name || p.id)}</strong>
+            <p class="muted">${escapeHtml(p.price || '')} · ${escapeHtml((p.features || []).join(', '))}</p>
+            <button type="button" class="btn" data-product-id="${escapeHtml(p.id)}" data-action="draft">Create draft</button>
+            <button type="button" class="btn secondary" data-product-id="${escapeHtml(p.id)}" data-action="edit" style="margin-left: 0.5rem;">Edit</button>
+          </div>
+        `).join('') + '<div class="card" style="border-style: dashed;"><p class="muted" style="margin: 0 0 0.5rem;">Add another product to the catalog.</p><a href="#/product-edit/new" class="btn secondary">+ Add product</a></div>';
+        list.querySelectorAll('[data-product-id]').forEach(btn => {
+          const id = btn.getAttribute('data-product-id');
+          const action = btn.getAttribute('data-action');
+          btn.addEventListener('click', async () => {
+            if (action === 'edit') {
+              window.location.hash = '#/product-edit/' + id;
+              showView('product-edit');
+              loadProductEdit(id);
+              return;
+            }
+            const b = document.getElementById('btn-generate');
+            b.disabled = true;
+            try {
+              const platformEl = document.getElementById('products-generate-platform') || document.getElementById('generate-platform');
+              const platform = platformEl ? platformEl.value : 'Instagram';
+              const withPictureEl = document.getElementById('products-generate-with-picture') || document.getElementById('generate-with-picture');
+              const withPicture = withPictureEl ? withPictureEl.value === '1' : false;
+              const res = await fetch(API_BASE + '/drafts/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ product_id: id, use_references: true, platform_hint: platform, with_picture: withPicture })
+              });
+              const d = await res.json();
+              if (!res.ok) throw new Error(d.detail || 'Generate failed');
+              showToast('Draft created');
+              window.location.hash = '#/draft/' + d.id;
+              showView('draft');
+              loadDraft(d.id);
+            } catch (e) {
+              showToast(e.message, 'error');
+            }
+            b.disabled = false;
+          });
+        });
+      } catch (e) {
+        list.innerHTML = '<p class="muted" style="color: var(--red);">Failed to load products. Is the API running?</p>';
+      }
+    }
+
+    document.getElementById('products-export-json').addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        const r = await fetch(API_BASE + '/products/export?format=json');
+        if (!r.ok) throw new Error((await r.json()).detail || 'Export failed');
+        const data = await r.json();
+        const blob = new Blob([JSON.stringify(data.products || [], null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'products.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('Exported products.json');
+      } catch (err) {
+        showToast(err.message || 'Export failed', 'error');
+      }
+    });
+    document.getElementById('products-export-csv').addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        const r = await fetch(API_BASE + '/products/export?format=csv');
+        if (!r.ok) throw new Error((await r.json()).detail || 'Export failed');
+        const text = await r.text();
+        const blob = new Blob([text], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'products.csv';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('Exported products.csv');
+      } catch (err) {
+        showToast(err.message || 'Export failed', 'error');
+      }
+    });
+    document.getElementById('products-import-file').addEventListener('change', async function() {
+      const file = this.files && this.files[0];
+      const status = document.getElementById('products-import-status');
+      if (!file) return;
+      status.textContent = 'Importing…';
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        const r = await fetch(API_BASE + '/products/import', { method: 'POST', body: form });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Import failed');
+        status.textContent = 'Imported ' + (data.imported || 0) + (data.skipped ? ', skipped ' + data.skipped : '');
+        showToast('Catalog imported: ' + (data.imported || 0) + ' products');
+        loadProducts();
+      } catch (err) {
+        status.textContent = '';
+        showToast(err.message || 'Import failed', 'error');
+      }
+      this.value = '';
+    });
+
+    function getLastModelContent() {
+      for (let i = chatHistory.length - 1; i >= 0; i--) {
+        if (chatHistory[i].role === 'model') return (chatHistory[i].content || '').trim();
+      }
+      return '';
+    }
+    function renderChatMessages() {
+      const el = document.getElementById('chat-messages');
+      const pushEl = document.getElementById('chat-push-actions');
+      if (chatHistory.length === 0) {
+        el.innerHTML = '<p class="muted">No messages yet. Say something to start the conversation.</p>';
+        if (pushEl) pushEl.classList.add('hidden');
+        return;
+      }
+      el.innerHTML = chatHistory.map(m => `
+        <div class="chat-msg ${m.role}">
+          <div class="role">${m.role === 'user' ? 'You' : 'AI'}</div>
+          <div class="bubble">${escapeHtml(m.content)}</div>
+        </div>
+      `).join('');
+      el.scrollTop = el.scrollHeight;
+      if (pushEl) pushEl.classList.toggle('hidden', !getLastModelContent());
+    }
+
+    let chatProducts = [];
+
+    async function loadChatProducts() {
+      const sel = document.getElementById('chat-product-select');
+      try {
+        const r = await fetch(API_BASE + '/products');
+        const data = await r.json();
+        chatProducts = data.products || [];
+        sel.innerHTML = '<option value="">General (no product)</option>' +
+          chatProducts.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name || p.id)}</option>`).join('');
+      } catch (e) {
+        sel.innerHTML = '<option value="">General (no product)</option>';
+      }
+      updateChatGenerateImageVisibility();
+    }
+
+    function updateChatGenerateImageVisibility() {
+      const productId = document.getElementById('chat-product-select').value || '';
+      const wrap = document.getElementById('chat-generate-image-wrap');
+      wrap.classList.toggle('hidden', !productId);
+      if (!productId) document.getElementById('chat-generated-image-result').classList.add('hidden');
+    }
+
+    document.getElementById('chat-product-select').addEventListener('change', updateChatGenerateImageVisibility);
+
+    const CHAT_MAX_FILE_MB = 5;
+    const CHAT_MAX_FILES = 6;
+
+    function getMimeType(filename) {
+      const ext = (filename || '').split('.').pop().toLowerCase();
+      if (['jpg', 'jpeg'].includes(ext)) return 'image/jpeg';
+      if (ext === 'png') return 'image/png';
+      if (ext === 'gif') return 'image/gif';
+      if (ext === 'webp') return 'image/webp';
+      if (ext === 'pdf') return 'application/pdf';
+      if (['doc', 'docx'].includes(ext)) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      if (ext === 'txt') return 'text/plain';
+      return 'application/octet-stream';
+    }
+
+    function isImageMime(mime) {
+      return (mime || '').startsWith('image/');
+    }
+
+    document.getElementById('chat-files').addEventListener('change', function() {
+      const list = document.getElementById('chat-files-list');
+      const files = Array.from(this.files || []);
+      if (files.length === 0) { list.textContent = ''; return; }
+      if (files.length > CHAT_MAX_FILES) {
+        list.textContent = 'Max ' + CHAT_MAX_FILES + ' files.';
+        this.value = '';
+        return;
+      }
+      const names = files.map(f => f.name + (f.size > CHAT_MAX_FILE_MB * 1024 * 1024 ? ' (too large)' : ''));
+      list.textContent = names.join(', ');
+    });
+
+    document.getElementById('chat-generate-image-btn').addEventListener('click', async () => {
+      const productId = document.getElementById('chat-product-select').value || '';
+      if (!productId) { showToast('Select a product first', 'error'); return; }
+      const aspect = document.getElementById('chat-image-aspect').value || '1:1';
+      const btn = document.getElementById('chat-generate-image-btn');
+      btn.disabled = true;
+      btn.textContent = 'Generating…';
+      try {
+        const r = await fetch(API_BASE + '/image-generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product_id: productId, aspect_ratio: aspect })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Image generation failed');
+        const fullUrl = (API_BASE + (data.url || '/generated/' + data.filename)).replace(/([^:]\/)\/+/g, '$1');
+        document.getElementById('chat-generated-image-preview').src = fullUrl;
+        document.getElementById('chat-generated-image-link').href = fullUrl;
+        document.getElementById('chat-generated-image-link').textContent = fullUrl;
+        document.getElementById('chat-generated-image-result').classList.remove('hidden');
+        showToast('Image generated');
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Generate product image';
+    });
+
+    document.getElementById('chat-generated-image-link').addEventListener('click', function(e) {
+      const href = this.getAttribute('href');
+      if (!href || href === '#') return;
+      e.preventDefault();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(href).then(() => showToast('URL copied to clipboard'));
+      } else {
+        window.open(href, '_blank');
+      }
+    });
+
+    document.getElementById('chat-push-draft').addEventListener('click', async () => {
+      const caption = getLastModelContent();
+      const productId = (document.getElementById('chat-product-select').value || '').trim();
+      if (!caption) { showToast('No AI reply to use', 'error'); return; }
+      if (!productId) { showToast('Select a product first', 'error'); return; }
+      try {
+        const r = await fetch(API_BASE + '/drafts/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product_id: productId, caption })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Create failed');
+        showToast('Draft created');
+        window.location.hash = '#/draft/' + data.id;
+        showView('draft');
+        loadDraft(data.id);
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+
+    document.getElementById('chat-push-publish').addEventListener('click', () => {
+      const caption = getLastModelContent();
+      const productId = (document.getElementById('chat-product-select').value || '').trim();
+      if (!caption) { showToast('No AI reply to use', 'error'); return; }
+      if (!productId) { showToast('Select a product first', 'error'); return; }
+      document.getElementById('chat-publish-modal').classList.remove('hidden');
+    });
+    document.getElementById('chat-pub-cancel').addEventListener('click', () => {
+      document.getElementById('chat-publish-modal').classList.add('hidden');
+    });
+    document.getElementById('chat-pub-confirm').addEventListener('click', async () => {
+      const caption = getLastModelContent();
+      const productId = (document.getElementById('chat-product-select').value || '').trim();
+      const ig = document.getElementById('chat-pub-ig').checked;
+      const x = document.getElementById('chat-pub-x').checked;
+      const li = document.getElementById('chat-pub-li').checked;
+      if (!caption || !productId) { document.getElementById('chat-publish-modal').classList.add('hidden'); return; }
+      try {
+        const cr = await fetch(API_BASE + '/drafts/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product_id: productId, caption })
+        });
+        const draftData = await cr.json();
+        if (!cr.ok) throw new Error(draftData.detail || 'Create draft failed');
+        const pr = await fetch(API_BASE + '/drafts/' + encodeURIComponent(draftData.id) + '/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ instagram: ig, x, linkedin: li })
+        });
+        const pubData = await pr.json();
+        document.getElementById('chat-publish-modal').classList.add('hidden');
+        if (!pr.ok) throw new Error(pubData.detail || 'Publish failed');
+        const results = (pubData.results || []).map(r => r.platform + ': ' + (r.success ? '✓' : (r.error || 'failed'))).join('; ');
+        showToast(results || 'Published');
+      } catch (e) {
+        showToast(e.message, 'error');
+        document.getElementById('chat-publish-modal').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const fileInput = document.getElementById('chat-files');
+      const msg = (input.value || '').trim();
+      const files = Array.from(fileInput.files || []);
+      if (!msg && files.length === 0) return;
+      const sendBtn = document.getElementById('chat-send');
+      const productId = document.getElementById('chat-product-select').value || null;
+      sendBtn.disabled = true;
+
+      const attachments = [];
+      for (const file of files) {
+        if (file.size > CHAT_MAX_FILE_MB * 1024 * 1024) continue;
+        const mime = getMimeType(file.name) || file.type || 'application/octet-stream';
+        const type = isImageMime(mime) ? 'image' : 'document';
+        const base64 = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => {
+            const b64 = r.result.split(',')[1] || r.result;
+            res(b64);
+          };
+          r.onerror = rej;
+          r.readAsDataURL(file);
+        });
+        attachments.push({ type, mime_type: mime, data_base64: base64, filename: file.name });
+      }
+
+      const userDisplay = msg || '(with ' + attachments.length + ' attachment(s))';
+      input.value = '';
+      fileInput.value = '';
+      document.getElementById('chat-files-list').textContent = '';
+      chatHistory.push({ role: 'user', content: userDisplay });
+      renderChatMessages();
+
+      try {
+        const payload = { message: msg, history: chatHistory.slice(0, -1), product_id: productId };
+        if (attachments.length) payload.attachments = attachments;
+        const r = await fetch(API_BASE + '/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || data.message || 'Chat failed');
+        chatHistory.push({ role: 'model', content: data.reply || '' });
+        renderChatMessages();
+      } catch (err) {
+        chatHistory.push({ role: 'model', content: 'Error: ' + (err.message || 'Could not get a reply. Is the API running and GOOGLE_API_KEY set?') });
+        renderChatMessages();
+        showToast(err.message, 'error');
+      }
+      sendBtn.disabled = false;
+    });
+
+    let currentProductEditId = null;
+
+    async function loadProductEdit(id) {
+      currentProductEditId = id;
+      const isNew = id === 'new';
+      document.getElementById('product-edit-title').textContent = isNew ? 'Add product' : 'Edit product: ' + id;
+      document.getElementById('pe-id-wrap').classList.toggle('hidden', !isNew);
+      document.getElementById('pe-id').value = '';
+      document.getElementById('pe-name').value = '';
+      document.getElementById('pe-description').value = '';
+      document.getElementById('pe-features').value = '';
+      document.getElementById('pe-price').value = '';
+      document.getElementById('pe-image-url').value = '';
+      if (!isNew) {
+        try {
+          const r = await fetch(API_BASE + '/products/' + encodeURIComponent(id));
+          if (!r.ok) throw new Error('Product not found');
+          const p = await r.json();
+          document.getElementById('pe-name').value = p.name || '';
+          document.getElementById('pe-description').value = p.description || '';
+          document.getElementById('pe-features').value = Array.isArray(p.features) ? p.features.join('\n') : (p.features || '');
+          document.getElementById('pe-price').value = p.price || '';
+          document.getElementById('pe-image-url').value = p.image_url || '';
+        } catch (e) {
+          showToast(e.message, 'error');
+        }
+        loadProductRefs(id);
+      } else {
+        document.getElementById('pe-ref-list').innerHTML = '<li class="muted">Save the product first to add reference files.</li>';
+      }
+      document.getElementById('pe-ref-card').classList.toggle('hidden', isNew);
+    }
+
+    async function loadProductRefs(productId) {
+      const list = document.getElementById('pe-ref-list');
+      try {
+        const r = await fetch(API_BASE + '/products/' + encodeURIComponent(productId) + '/references');
+        const data = await r.json();
+        list.innerHTML = (data.references || []).length === 0
+          ? '<li class="muted">No reference files yet. Upload PDFs, images, or docs above.</li>'
+          : data.references.map(f => `
+            <li style="margin-bottom: 0.5rem;">
+              ${escapeHtml(f.filename || f.path)}
+              <button type="button" class="btn secondary" style="margin-left: 0.5rem; padding: 0.2rem 0.5rem;" data-ref-filename="${escapeHtml(f.filename || f.path)}">Delete</button>
+            </li>
+          `).join('');
+        list.querySelectorAll('[data-ref-filename]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const fn = btn.getAttribute('data-ref-filename');
+            const res = await fetch(API_BASE + '/products/' + encodeURIComponent(productId) + '/references/' + encodeURIComponent(fn), { method: 'DELETE' });
+            if (res.ok) loadProductRefs(productId);
+          });
+        });
+      } catch (e) {
+        list.innerHTML = '<li class="muted">Could not load references.</li>';
+      }
+    }
+
+    document.getElementById('product-edit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentProductEditId) return;
+      const name = document.getElementById('pe-name').value.trim();
+      const description = document.getElementById('pe-description').value.trim();
+      const featuresText = document.getElementById('pe-features').value.trim();
+      const features = featuresText ? featuresText.split(/[\n,]+/).map(s => s.trim()).filter(Boolean) : [];
+      const price = document.getElementById('pe-price').value.trim();
+      const image_url = document.getElementById('pe-image-url').value.trim();
+      const isNew = currentProductEditId === 'new';
+      try {
+        if (isNew) {
+          const productId = document.getElementById('pe-id').value.trim();
+          if (!productId) { showToast('Product ID is required', 'error'); return; }
+          const r = await fetch(API_BASE + '/products', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: productId, name, description, features, price, image_url: image_url || null })
+          });
+          if (!r.ok) throw new Error((await r.json()).detail || 'Create failed');
+          showToast('Product created');
+          window.location.hash = '#/products';
+          loadProducts();
+        } else {
+          const r = await fetch(API_BASE + '/products/' + encodeURIComponent(currentProductEditId), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, description, features, price, image_url: image_url || null })
+          });
+          if (!r.ok) throw new Error((await r.json()).detail || 'Save failed');
+          showToast('Product saved');
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    });
+
+    document.getElementById('pe-ref-upload').addEventListener('click', async () => {
+      const input = document.getElementById('pe-ref-file');
+      if (!input.files || !input.files[0] || !currentProductEditId) { showToast('Select a file and open a product.', 'error'); return; }
+      const form = new FormData();
+      form.append('file', input.files[0]);
+      try {
+        const r = await fetch(API_BASE + '/products/' + encodeURIComponent(currentProductEditId) + '/references', {
+          method: 'POST',
+          body: form
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Upload failed');
+        showToast('File uploaded');
+        loadProductRefs(currentProductEditId);
+        input.value = '';
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    });
+
+    function runErrorMsg(r, data, fallback) {
+      if (r.status === 404) return 'Run endpoints not found. Start the API from systems/social-content-service: uvicorn api:app --reload --port 5000';
+      const detail = (data && data.detail) || (Array.isArray(data && data.detail) ? data.detail[0] && data.detail[0].msg : null) || fallback;
+      return typeof detail === 'string' ? detail : fallback;
+    }
+    function showRunResult(html) {
+      const box = document.getElementById('run-result-box');
+      const content = document.getElementById('run-result-content');
+      if (box && content) {
+        content.innerHTML = html;
+        box.classList.remove('hidden');
+      }
+    }
+    document.getElementById('btn-run-draft').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-run-draft');
+      btn.disabled = true;
+      const origText = btn.textContent;
+      btn.textContent = 'Running…';
+      try {
+        const r = await fetch(API_BASE + '/run/draft', { method: 'POST' });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(runErrorMsg(r, data, 'Run failed'));
+        const productName = escapeHtml(data.product_name || data.product_id || 'Product');
+        const draftId = data.draft_id || '';
+        let html = '<p style="margin:0 0 0.35rem;"><strong>Product:</strong> ' + productName + '</p>';
+        html += '<p style="margin:0 0 0.35rem;"><strong>Action:</strong> Draft saved</p>';
+        if (draftId) html += '<p style="margin:0;"><a href="#/draft/' + escapeHtml(draftId) + '">View draft →</a></p>';
+        showRunResult(html);
+        showToast('Draft created: ' + (data.product_name || data.draft_id));
+      } catch (e) {
+        showRunResult('<p style="margin:0;color:var(--red);">' + escapeHtml(e.message) + '</p>');
+        showToast(e.message, 'error');
+      }
+      btn.textContent = origText;
+      btn.disabled = false;
+    });
+    document.getElementById('btn-run-publish').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-run-publish');
+      btn.disabled = true;
+      const origText = btn.textContent;
+      btn.textContent = 'Running…';
+      try {
+        const payload = {
+          instagram: document.getElementById('run-pub-ig').checked,
+          x: document.getElementById('run-pub-x').checked,
+          linkedin: document.getElementById('run-pub-li').checked
+        };
+        const r = await fetch(API_BASE + '/run/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(runErrorMsg(r, data, 'Run failed'));
+        const productName = escapeHtml(data.product_name || data.product_id || 'Product');
+        const results = data.results || [];
+        let html = '<p style="margin:0 0 0.35rem;"><strong>Product:</strong> ' + productName + '</p>';
+        html += '<p style="margin:0 0 0.35rem;"><strong>Published:</strong></p><ul style="margin:0;padding-left:1.25rem;">';
+        results.forEach(x => {
+          const ok = x.success ? '✓' : '✗';
+          const detail = x.success ? (x.post_id ? ' (id ' + escapeHtml(x.post_id) + ')' : '') : ' ' + escapeHtml(x.error || '');
+          html += '<li>' + escapeHtml(x.platform) + ': ' + ok + detail + '</li>';
+        });
+        html += '</ul>';
+        showRunResult(html);
+        showToast('Publish run completed');
+      } catch (e) {
+        showRunResult('<p style="margin:0;color:var(--red);">' + escapeHtml(e.message) + '</p>');
+        showToast(e.message, 'error');
+      }
+      btn.textContent = origText;
+      btn.disabled = false;
+    });
+
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    async function loadCalendar() {
+      const label = document.getElementById('cal-month-label');
+      const tbody = document.getElementById('cal-body');
+      const emptyEl = document.getElementById('cal-empty');
+      const monthStr = (calYear + '-' + String(calMonth + 1).padStart(2, '0'));
+      label.textContent = new Date(calYear, calMonth, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      try {
+        const r = await fetch(API_BASE + '/schedules/upcoming?month=' + monthStr);
+        const data = await r.json().catch(() => ({}));
+        const events = data.events || [];
+        const byDate = {};
+        events.forEach(e => {
+          if (!byDate[e.date]) byDate[e.date] = [];
+          byDate[e.date].push(e);
+        });
+        const first = new Date(calYear, calMonth, 1);
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const startDow = first.getDay();
+        const rows = [];
+        let day = 1;
+        for (let week = 0; week < 6; week++) {
+          const cells = [];
+          for (let col = 0; col < 7; col++) {
+            const cellDay = week * 7 + col - startDow + 1;
+            if (cellDay < 1 || cellDay > daysInMonth) {
+              cells.push('<td style="padding: 0.35rem; min-height: 3rem; background: var(--bg); border: 1px solid var(--card);"></td>');
+            } else {
+              const dateStr = calYear + '-' + String(calMonth + 1).padStart(2, '0') + '-' + String(cellDay).padStart(2, '0');
+              const dayEvents = byDate[dateStr] || [];
+              const list = dayEvents.length ? dayEvents.map(e => '<div class="muted" style="font-size: 0.75rem; margin-top: 0.2rem;">' + escapeHtml(e.time) + ' ' + escapeHtml(e.job_name) + '</div>').join('') : '';
+              const isToday = new Date().toISOString().slice(0, 10) === dateStr;
+              cells.push('<td style="padding: 0.35rem; min-height: 3rem; border: 1px solid var(--card); vertical-align: top;' + (isToday ? ' background: rgba(167,139,250,0.15);' : '') + '"><span style="font-weight: 500;">' + cellDay + '</span>' + list + '</td>');
+            }
+          }
+          rows.push('<tr>' + cells.join('') + '</tr>');
+        }
+        tbody.innerHTML = rows.join('');
+        emptyEl.classList.toggle('hidden', events.length > 0);
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted" style="padding: 0.75rem;">Could not load calendar.</td></tr>';
+        emptyEl.classList.add('hidden');
+      }
+    }
+    document.getElementById('cal-prev').addEventListener('click', () => {
+      calMonth--;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      loadCalendar();
+    });
+    document.getElementById('cal-next').addEventListener('click', () => {
+      calMonth++;
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      loadCalendar();
+    });
+
+    let currentScheduleEditId = null;
+    function timeAndRepeatToCron() {
+      const timeStr = (document.getElementById('sched-time').value || '09:00').trim();
+      const repeat = document.getElementById('sched-repeat').value;
+      const m = timeStr.match(/^(\d{1,2}):(\d{2})$/);
+      const hour = m ? parseInt(m[1], 10) : 9;
+      const minute = m ? parseInt(m[2], 10) : 0;
+      if (repeat === 'daily') return minute + ' ' + hour + ' * * *';
+      if (repeat === 'weekdays') return minute + ' ' + hour + ' * * 1-5';
+      const dow = document.getElementById('sched-weekday').value;
+      return minute + ' ' + hour + ' * * ' + dow;
+    }
+    document.getElementById('sched-repeat').addEventListener('change', function() {
+      document.getElementById('sched-weekday-row').classList.toggle('hidden', this.value !== 'weekly');
+    });
+    async function loadScheduledPosts() {
+      const listEl = document.getElementById('scheduled-posts-list');
+      if (!listEl) return;
+      try {
+        const r = await fetch(API_BASE + '/scheduled-posts?status=pending');
+        const data = await r.json().catch(() => ({}));
+        const posts = (data.scheduled_posts || []);
+        if (posts.length === 0) {
+          listEl.innerHTML = '<p class="muted" style="font-size:0.875rem;">No scheduled posts. Open a draft and use “Schedule for later”.</p>';
+          return;
+        }
+        listEl.innerHTML = posts.map(sp => {
+          const ts = sp.scheduled_at;
+          const d = ts ? new Date(ts * 1000) : null;
+          const dateStr = d ? (d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) : '–';
+          const plat = sp.platforms || {};
+          const p = [plat.instagram && 'IG', plat.x && 'X', plat.linkedin && 'Li'].filter(Boolean).join(', ');
+          return '<div class="card" style="margin-bottom:0.5rem;padding:0.75rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">' +
+            '<span style="font-weight:500;">' + escapeHtml(sp.draft_id || sp.id) + '</span>' +
+            '<span class="muted" style="font-size:0.875rem;">' + escapeHtml(dateStr) + (p ? ' · ' + p : '') + '</span>' +
+            '<button type="button" class="btn secondary" data-sp-edit="' + escapeHtml(sp.id) + '" style="margin-left:auto;">Edit</button>' +
+            '<button type="button" class="btn danger" data-sp-delete="' + escapeHtml(sp.id) + '">Delete</button>' +
+            '</div>';
+        }).join('');
+        listEl.querySelectorAll('[data-sp-delete]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Remove this scheduled post?')) return;
+            try {
+              const r = await fetch(API_BASE + '/scheduled-posts/' + btn.dataset.spDelete, { method: 'DELETE' });
+              if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'Delete failed');
+              showToast('Scheduled post removed');
+              loadScheduledPosts();
+              loadCalendar();
+            } catch (e) { showToast(e.message, 'error'); }
+          });
+        });
+        listEl.querySelectorAll('[data-sp-edit]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.spEdit;
+            try {
+              const r = await fetch(API_BASE + '/scheduled-posts/' + id);
+              const sp = await r.json();
+              if (!r.ok) throw new Error(sp.detail || 'Failed to load');
+              const ts = sp.scheduled_at;
+              const d = ts ? new Date(ts * 1000) : new Date();
+              document.getElementById('edit-sp-date').value = d.toISOString().slice(0, 10);
+              document.getElementById('edit-sp-time').value = d.toTimeString().slice(0, 5);
+              const plat = sp.platforms || {};
+              document.getElementById('edit-sp-ig').checked = plat.instagram !== false;
+              document.getElementById('edit-sp-x').checked = plat.x !== false;
+              document.getElementById('edit-sp-li').checked = plat.linkedin !== false;
+              document.getElementById('edit-scheduled-post-modal').dataset.editSpId = id;
+              document.getElementById('edit-scheduled-post-modal').classList.remove('hidden');
+            } catch (e) { showToast(e.message, 'error'); }
+          });
+        });
+      } catch (e) {
+        listEl.innerHTML = '<p class="muted" style="font-size:0.875rem;">Could not load scheduled posts.</p>';
+      }
+    }
+    document.getElementById('edit-sp-cancel').addEventListener('click', () => {
+      document.getElementById('edit-scheduled-post-modal').classList.add('hidden');
+    });
+    document.getElementById('edit-sp-save').addEventListener('click', async () => {
+      const id = document.getElementById('edit-scheduled-post-modal').dataset.editSpId;
+      if (!id) return;
+      const dateVal = document.getElementById('edit-sp-date').value;
+      const timeVal = document.getElementById('edit-sp-time').value || '09:00';
+      if (!dateVal) { showToast('Pick a date', 'error'); return; }
+      const scheduledAt = dateVal + 'T' + timeVal + ':00';
+      const payload = { scheduled_at: scheduledAt, platforms: { instagram: document.getElementById('edit-sp-ig').checked, x: document.getElementById('edit-sp-x').checked, linkedin: document.getElementById('edit-sp-li').checked } };
+      try {
+        const r = await fetch(API_BASE + '/scheduled-posts/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'Update failed');
+        document.getElementById('edit-scheduled-post-modal').classList.add('hidden');
+        showToast('Scheduled post updated');
+        loadScheduledPosts();
+        loadCalendar();
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+
+    let scheduleProductList = {};
+    async function loadScheduleProductOptions() {
+      const sel = document.getElementById('sched-product');
+      if (!sel) return;
+      try {
+        const r = await fetch(API_BASE + '/products');
+        const data = await r.json().catch(() => ({}));
+        const products = data.products || [];
+        scheduleProductList = products.reduce((acc, p) => { acc[p.id] = p.name || p.id; return acc; }, {});
+        sel.innerHTML = '<option value="">Any (sequential)</option>' + products.map(p => '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name || p.id) + '</option>').join('');
+      } catch (e) {
+        scheduleProductList = {};
+        sel.innerHTML = '<option value="">Any (sequential)</option>';
+      }
+    }
+    async function loadSchedules() {
+      await loadScheduleProductOptions();
+      const listEl = document.getElementById('schedules-list');
+      try {
+        const r = await fetch(API_BASE + '/schedules');
+        const data = await r.json().catch(() => ({}));
+        const schedules = (data.schedules || []);
+        if (schedules.length === 0) {
+          listEl.innerHTML = '<p class="muted" style="font-size:0.875rem;">No schedules yet. Add one above.</p>';
+          return;
+        }
+        listEl.innerHTML = schedules.map(s => {
+          const cron = (s.cron || '').replace(/ /g, ' ');
+          const typeLabel = (s.job_type === 'publish') ? 'Publish' : 'Draft only';
+          const enabled = s.enabled !== 0;
+          const productLabel = (s.product_id && scheduleProductList[s.product_id]) ? ' · ' + scheduleProductList[s.product_id] : '';
+          return '<div class="card" style="margin-bottom:0.5rem;padding:0.75rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">' +
+            '<span style="font-weight:500;">' + (s.name || s.id) + '</span>' +
+            '<span class="muted" style="font-size:0.875rem;">' + typeLabel + productLabel + ' · ' + cron + (enabled ? '' : ' (paused)') + '</span>' +
+            '<button type="button" class="btn secondary" data-sched-edit="' + s.id + '" style="margin-left:auto;">Edit</button>' +
+            '<button type="button" class="btn danger" data-sched-delete="' + s.id + '">Delete</button>' +
+            '</div>';
+        }).join('');
+        listEl.querySelectorAll('[data-sched-delete]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Delete this schedule?')) return;
+            try {
+              const r = await fetch(API_BASE + '/schedules/' + btn.dataset.schedDelete, { method: 'DELETE' });
+              if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'Delete failed');
+              showToast('Schedule deleted');
+              loadSchedules();
+              loadCalendar();
+            } catch (e) { showToast(e.message, 'error'); }
+          });
+        });
+        listEl.querySelectorAll('[data-sched-edit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const s = schedules.find(x => x.id === btn.dataset.schedEdit);
+            if (!s) return;
+            currentScheduleEditId = s.id;
+            document.getElementById('sched-name').value = s.name || '';
+            document.getElementById('sched-type').value = s.job_type || 'draft-only';
+            const parts = (s.cron || '0 9 * * *').split(/\s+/);
+            if (parts.length >= 2) document.getElementById('sched-time').value = parts[1].padStart(2,'0') + ':' + (parts[0] || '00').padStart(2,'0');
+            document.getElementById('sched-repeat').value = (s.cron && s.cron.includes('1-5')) ? 'weekdays' : (s.cron && s.cron !== '*' && parts[4] !== '*') ? 'weekly' : 'daily';
+            document.getElementById('sched-weekday').value = parts.length >= 5 ? parts[4] : '1';
+            document.getElementById('sched-weekday-row').classList.toggle('hidden', document.getElementById('sched-repeat').value !== 'weekly');
+            const p = s.platforms || {};
+            document.getElementById('sched-ig').checked = p.instagram !== false;
+            document.getElementById('sched-x').checked = p.x !== false;
+            document.getElementById('sched-li').checked = p.linkedin !== false;
+            const prodEl = document.getElementById('sched-product');
+            if (prodEl) prodEl.value = (s.product_id || '').trim() || '';
+            document.getElementById('sched-cancel-edit').classList.remove('hidden');
+          });
+        });
+      } catch (e) {
+        listEl.innerHTML = '<p class="muted" style="font-size:0.875rem;">Could not load schedules. Is the API running with database?</p>';
+      }
+    }
+    document.getElementById('sched-cancel-edit').addEventListener('click', () => {
+      currentScheduleEditId = null;
+      document.getElementById('sched-name').value = '';
+      document.getElementById('sched-type').value = 'draft-only';
+      document.getElementById('sched-time').value = '09:00';
+      document.getElementById('sched-repeat').value = 'daily';
+      const prodEl = document.getElementById('sched-product');
+      if (prodEl) prodEl.value = '';
+      document.getElementById('sched-cancel-edit').classList.add('hidden');
+    });
+    document.getElementById('sched-save').addEventListener('click', async () => {
+      const name = document.getElementById('sched-name').value.trim() || 'Unnamed';
+      const cron = timeAndRepeatToCron();
+      const jobType = document.getElementById('sched-type').value;
+      const platforms = { instagram: document.getElementById('sched-ig').checked, x: document.getElementById('sched-x').checked, linkedin: document.getElementById('sched-li').checked };
+      const productId = (document.getElementById('sched-product').value || '').trim() || null;
+      try {
+        if (currentScheduleEditId) {
+          const r = await fetch(API_BASE + '/schedules/' + currentScheduleEditId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, job_type: jobType, cron, platforms, product_id: productId })
+          });
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'Update failed');
+          showToast('Schedule updated');
+          currentScheduleEditId = null;
+          document.getElementById('sched-cancel-edit').classList.add('hidden');
+        } else {
+          const r = await fetch(API_BASE + '/schedules', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, job_type: jobType, cron, platforms, product_id: productId })
+          });
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'Save failed');
+          showToast('Schedule saved');
+        }
+        document.getElementById('sched-name').value = '';
+        document.getElementById('sched-time').value = '09:00';
+        loadSchedules();
+        loadCalendar();
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+
+    async function loadAnalytics() {
+      const tbody = document.getElementById('analytics-tbody');
+      const emptyEl = document.getElementById('analytics-empty');
+      try {
+        const r = await fetch(API_BASE + '/analytics');
+        const data = await r.json().catch(() => ({}));
+        const posts = data.posts || [];
+        if (posts.length === 0) {
+          tbody.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+        tbody.innerHTML = posts.map(p => {
+          const name = (p.product_name || p.draft_id || '–').trim() || '–';
+          const platform = (p.platform || '–').toString();
+          const postId = (p.post_id || '–').toString();
+          const published = formatDate(p.published_at);
+          const likes = p.likes_count != null ? p.likes_count : '–';
+          const comments = p.comments_count != null ? p.comments_count : '–';
+          const shares = p.shares_count != null ? p.shares_count : '–';
+          return '<tr style="border-bottom: 1px solid var(--card);">' +
+            '<td style="padding: 0.5rem 0.75rem;">' + escapeHtml(name) + '</td>' +
+            '<td style="padding: 0.5rem 0.75rem;">' + escapeHtml(platform) + '</td>' +
+            '<td style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">' + escapeHtml(postId) + '</td>' +
+            '<td style="padding: 0.5rem 0.75rem;">' + escapeHtml(published) + '</td>' +
+            '<td style="padding: 0.5rem 0.75rem;">' + likes + '</td>' +
+            '<td style="padding: 0.5rem 0.75rem;">' + comments + '</td>' +
+            '<td style="padding: 0.5rem 0.75rem;">' + shares + '</td></tr>';
+        }).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" style="padding: 0.75rem;" class="muted">Could not load analytics. Is the API running with database?</td></tr>';
+        emptyEl.classList.add('hidden');
+      }
+    }
+    document.getElementById('analytics-refresh').addEventListener('click', async () => {
+      const btn = document.getElementById('analytics-refresh');
+      const status = document.getElementById('analytics-status');
+      btn.disabled = true;
+      status.textContent = 'Refreshing…';
+      try {
+        const r = await fetch(API_BASE + '/analytics/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.detail || 'Refresh failed');
+        status.textContent = data.message || 'Refreshed';
+        loadAnalytics();
+        showToast('Engagement refreshed');
+      } catch (e) {
+        status.textContent = '';
+        showToast(e.message, 'error');
+      }
+      btn.disabled = false;
+    });
+
+    function route() {
+      const { path, id } = getHash();
+      if (path === 'draft' && id) {
+        showView('draft');
+        loadDraft(id);
+      } else if (path === 'product-edit' && id) {
+        showView('product-edit');
+        loadProductEdit(id);
+      } else if (path === 'products') {
+        showView('products');
+        loadProducts();
+      } else if (path === 'chat') {
+        showView('chat');
+        loadChatProducts();
+        renderChatMessages();
+      } else if (path === 'settings') {
+        showView('settings');
+        loadSettings();
+      } else if (path === 'scheduling') {
+        showView('scheduling');
+        loadSchedules();
+        loadScheduledPosts();
+        loadCalendar();
+      } else if (path === 'analytics') {
+        showView('analytics');
+        loadAnalytics();
+      } else if (path === 'prompts') {
+        showView('prompts');
+        loadPrompts();
+      } else {
+        showView('dashboard');
+        loadDrafts();
+      }
+    }
+
+    let lastLoadedPrompts = {};
+    async function loadPrompts() {
+      try {
+        const r = await fetch(API_BASE + '/prompts');
+        const p = await r.json();
+        if (!r.ok) throw new Error(p.detail || 'Failed to load prompts');
+        lastLoadedPrompts = p;
+        document.getElementById('prompts-general-rules').value = p.general_rules || '';
+        ['instagram', 'x', 'linkedin'].forEach(platform => {
+          const pre = platform === 'instagram' ? 'ig' : platform === 'x' ? 'x' : 'li';
+          const block = p[platform] || {};
+          const elTone = document.getElementById('prompts-' + pre + '-tone');
+          const elConstraints = document.getElementById('prompts-' + pre + '-constraints');
+          const elLength = document.getElementById('prompts-' + pre + '-length');
+          if (elTone) elTone.value = block.tone || '';
+          if (elConstraints) elConstraints.value = block.constraints || '';
+          if (elLength) elLength.value = block.length || '';
+        });
+        const productSelect = document.getElementById('prompts-product-select');
+        const productRes = await fetch(API_BASE + '/products');
+        const productData = await productRes.json().catch(() => ({}));
+        const products = productData.products || [];
+        productSelect.innerHTML = '<option value="">— Select product —</option>' + products.map(pr => '<option value="' + escapeHtml(pr.id) + '">' + escapeHtml(pr.name || pr.id) + '</option>').join('');
+        const pid = productSelect.value;
+        document.getElementById('prompts-product-panels').classList.toggle('hidden', !pid);
+        if (pid) fillProductPrompts(pid);
+      } catch (e) {
+        showToast(e.message || 'Could not load prompts', 'error');
+      }
+    }
+    function fillProductPrompts(productId) {
+      const pp = (lastLoadedPrompts.product_prompts || {})[productId] || {};
+      const brandEl = document.getElementById('prompts-product-brand-voice');
+      if (brandEl) brandEl.value = pp.brand_voice || '';
+      ['instagram', 'x', 'linkedin'].forEach(platform => {
+        const pre = platform === 'instagram' ? 'ig' : platform === 'x' ? 'x' : 'li';
+        const block = pp[platform] || {};
+        const elTone = document.getElementById('prompts-product-' + pre + '-tone');
+        const elConstraints = document.getElementById('prompts-product-' + pre + '-constraints');
+        const elLength = document.getElementById('prompts-product-' + pre + '-length');
+        if (elTone) elTone.value = block.tone || '';
+        if (elConstraints) elConstraints.value = block.constraints || '';
+        if (elLength) elLength.value = block.length || '';
+      });
+    }
+    document.getElementById('prompts-product-select').addEventListener('change', function() {
+      const pid = this.value;
+      document.getElementById('prompts-product-panels').classList.toggle('hidden', !pid);
+      if (pid) fillProductPrompts(pid);
+    });
+    document.getElementById('prompts-save').addEventListener('click', async () => {
+      const btn = document.getElementById('prompts-save');
+      btn.disabled = true;
+      try {
+        const productId = document.getElementById('prompts-product-select').value.trim();
+        const productPrompts = JSON.parse(JSON.stringify(lastLoadedPrompts.product_prompts || {}));
+        if (productId) {
+          productPrompts[productId] = {
+            brand_voice: document.getElementById('prompts-product-brand-voice').value.trim() || null,
+            instagram: {
+              tone: document.getElementById('prompts-product-ig-tone').value.trim() || null,
+              constraints: document.getElementById('prompts-product-ig-constraints').value.trim() || null,
+              length: document.getElementById('prompts-product-ig-length').value.trim() || null
+            },
+            x: {
+              tone: document.getElementById('prompts-product-x-tone').value.trim() || null,
+              constraints: document.getElementById('prompts-product-x-constraints').value.trim() || null,
+              length: document.getElementById('prompts-product-x-length').value.trim() || null
+            },
+            linkedin: {
+              tone: document.getElementById('prompts-product-li-tone').value.trim() || null,
+              constraints: document.getElementById('prompts-product-li-constraints').value.trim() || null,
+              length: document.getElementById('prompts-product-li-length').value.trim() || null
+            }
+          };
+          Object.keys(productPrompts[productId]).forEach(plat => {
+            if (plat === 'brand_voice') return;
+            const o = productPrompts[productId][plat];
+            if (o && typeof o === 'object' && !o.tone && !o.constraints && !o.length) delete productPrompts[productId][plat];
+          });
+          const hasBrand = (productPrompts[productId].brand_voice || '').toString().trim() !== '';
+          const hasPlatforms = ['instagram', 'x', 'linkedin'].some(p => productPrompts[productId][p]);
+          if (!hasBrand && !hasPlatforms) delete productPrompts[productId];
+        }
+        const payload = {
+          general_rules: document.getElementById('prompts-general-rules').value.trim() || null,
+          instagram: {
+            tone: document.getElementById('prompts-ig-tone').value.trim() || null,
+            constraints: document.getElementById('prompts-ig-constraints').value.trim() || null,
+            length: document.getElementById('prompts-ig-length').value.trim() || null
+          },
+          x: {
+            tone: document.getElementById('prompts-x-tone').value.trim() || null,
+            constraints: document.getElementById('prompts-x-constraints').value.trim() || null,
+            length: document.getElementById('prompts-x-length').value.trim() || null
+          },
+          linkedin: {
+            tone: document.getElementById('prompts-li-tone').value.trim() || null,
+            constraints: document.getElementById('prompts-li-constraints').value.trim() || null,
+            length: document.getElementById('prompts-li-length').value.trim() || null
+          },
+          product_prompts: productPrompts
+        };
+        const r = await fetch(API_BASE + '/prompts', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Save failed');
+        lastLoadedPrompts = data;
+        showToast('Prompts saved');
+      } catch (e) {
+        showToast(e.message || 'Save failed', 'error');
+      }
+      btn.disabled = false;
+    });
+
+    async function loadSettings() {
+      const statusEl = document.getElementById('settings-status');
+      try {
+        const r = await fetch(API_BASE + '/settings');
+        const s = await r.json();
+        const parts = [];
+        parts.push('Gemini: ' + (s.gemini && s.gemini.connected ? '✓ Connected' : 'Not connected'));
+        parts.push('Instagram: ' + (s.instagram && s.instagram.connected ? '✓ Connected' : 'Not connected'));
+        parts.push('X: ' + (s.x && s.x.connected ? '✓ Connected' : 'Not connected'));
+        parts.push('LinkedIn: ' + (s.linkedin && s.linkedin.connected ? '✓ Connected' : 'Not connected'));
+        parts.push('Vertex AI: ' + (s.vertex && s.vertex.connected ? '✓ Configured' : 'Not configured'));
+        statusEl.innerHTML = parts.join(' &nbsp;|&nbsp; ');
+        if (s.brand_voice) document.getElementById('set-brand-voice').placeholder = s.brand_voice;
+      } catch (e) {
+        statusEl.innerHTML = 'Could not load settings. Is the API running?';
+      }
+    }
+
+    function safeSettingsError(data) {
+      const d = data && data.detail;
+      if (Array.isArray(d) && d[0]) return d[0].msg || 'Save failed';
+      if (typeof d === 'string' && (d.startsWith('AIza') || d.length > 50)) return 'Could not save settings. Check the key is valid and try again.';
+      return (typeof d === 'string' ? d : 'Save failed');
+    }
+    async function saveSettingsPart(updates) {
+      try {
+        const r = await fetch(API_BASE + '/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updates)
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          if (r.status === 404) throw new Error('API not found. Start the backend first: cd systems/social-content-service && uvicorn api:app --port 5000');
+          if (r.status === 0 || r.status === 502) throw new Error('Cannot reach API. Start it in another terminal: uvicorn api:app --port 5000 (from systems/social-content-service)');
+          throw new Error(safeSettingsError(data));
+        }
+        showToast('Saved');
+        loadSettings();
+      } catch (e) {
+        let msg = e.message || 'Save failed';
+        if (msg === 'Failed to fetch' || msg.indexOf('Load failed') !== -1 || msg.indexOf('NetworkError') !== -1) msg = 'Cannot connect to API. Start the backend: cd systems/social-content-service && uvicorn api:app --port 5000';
+        if (msg.startsWith('AIza') || (msg.length > 50 && /^[A-Za-z0-9_-]+$/.test(msg))) msg = 'Could not save settings. Check the key is valid and try again.';
+        showToast(msg, 'error');
+      }
+    }
+
+    document.getElementById('btn-save-gemini').addEventListener('click', () => {
+      const v = document.getElementById('set-gemini-api-key').value.trim();
+      if (!v) { showToast('Enter an API key to save.', 'error'); return; }
+      saveSettingsPart({ gemini_api_key: v });
+      document.getElementById('set-gemini-api-key').value = '';
+    });
+    document.getElementById('btn-save-brand').addEventListener('click', () => {
+      const v = document.getElementById('set-brand-voice').value.trim();
+      saveSettingsPart({ brand_voice: v || undefined });
+    });
+    document.getElementById('btn-save-ig').addEventListener('click', () => {
+      const token = document.getElementById('set-meta-token').value.trim();
+      const id = document.getElementById('set-ig-account-id').value.trim();
+      const u = {};
+      if (token) u.meta_page_access_token = token;
+      if (id) u.instagram_account_id = id;
+      if (Object.keys(u).length) saveSettingsPart(u);
+      else { showToast('Enter token and/or account ID.', 'error'); return; }
+      if (token) document.getElementById('set-meta-token').value = '';
+    });
+    document.getElementById('btn-save-x').addEventListener('click', () => {
+      const u = {};
+      const k = document.getElementById('set-x-api-key').value.trim();
+      const s = document.getElementById('set-x-api-secret').value.trim();
+      const t = document.getElementById('set-x-access-token').value.trim();
+      const ts = document.getElementById('set-x-access-token-secret').value.trim();
+      const bearer = document.getElementById('set-x-bearer-token').value.trim();
+      if (k) u.x_api_key = k;
+      if (s) u.x_api_secret = s;
+      if (t) u.x_access_token = t;
+      if (ts) u.x_access_token_secret = ts;
+      if (bearer) u.x_bearer_token = bearer;
+      if (Object.keys(u).length) saveSettingsPart(u);
+      else { showToast('Enter at least one X credential.', 'error'); return; }
+      if (k) document.getElementById('set-x-api-key').value = '';
+      if (s) document.getElementById('set-x-api-secret').value = '';
+      if (t) document.getElementById('set-x-access-token').value = '';
+      if (ts) document.getElementById('set-x-access-token-secret').value = '';
+      if (bearer) document.getElementById('set-x-bearer-token').value = '';
+    });
+    document.getElementById('btn-save-linkedin').addEventListener('click', () => {
+      const token = document.getElementById('set-linkedin-token').value.trim();
+      const urn = document.getElementById('set-linkedin-urn').value.trim();
+      const u = {};
+      if (token) u.linkedin_access_token = token;
+      if (urn) u.linkedin_person_urn = urn;
+      if (Object.keys(u).length) saveSettingsPart(u);
+      else { showToast('Enter token and/or person URN.', 'error'); return; }
+      if (token) document.getElementById('set-linkedin-token').value = '';
+    });
+    document.getElementById('btn-save-vertex').addEventListener('click', () => {
+      const project = document.getElementById('set-vertex-project').value.trim();
+      const location = document.getElementById('set-vertex-location').value.trim();
+      const model = document.getElementById('set-vertex-model').value.trim();
+      const u = {};
+      if (project) u.google_cloud_project = project;
+      if (location) u.vertex_ai_location = location;
+      if (model) u.vertex_image_model = model;
+      if (Object.keys(u).length) saveSettingsPart(u);
+      else { showToast('Enter at least Google Cloud Project ID.', 'error'); return; }
+    });
+
+    async function refreshToken(platform) {
+      try {
+        const r = await fetch(API_BASE + '/settings/refresh-token?platform=' + platform, { method: 'POST' });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.detail || 'Refresh failed');
+        showToast(platform === 'meta' ? 'Meta token refreshed' : 'LinkedIn token refreshed');
+        loadSettings();
+      } catch (e) {
+        showToast(e.message || 'Refresh failed', 'error');
+      }
+    }
+    document.getElementById('btn-refresh-meta-token').addEventListener('click', () => refreshToken('meta'));
+    document.getElementById('btn-refresh-linkedin-token').addEventListener('click', () => refreshToken('linkedin'));
+
+    window.addEventListener('hashchange', route);
+    route();
+  </script>
+</body>
+</html>

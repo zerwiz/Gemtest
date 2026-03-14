@@ -1,0 +1,18 @@
+# Crontab example for Social Media AI Content System.
+# Install: crontab scripts/cron.example   (then edit to set ROOT and env)
+#
+# Prerequisites: load env (e.g. source configs/prod.env) before running.
+# ROOT = path to repo root (e.g. /home/you/Gemtest).
+
+# Generate one draft per day at 09:00 (human can review in dashboard, then publish manually).
+# 0 9 * * * cd /path/to/Gemtest && source configs/prod.env && ./boot/main.sh prod --draft-only >> /tmp/social-draft.log 2>&1
+
+# Or: generate and publish in one go (no human review) at 10:00.
+# 0 10 * * * cd /path/to/Gemtest && source configs/prod.env && ./boot/main.sh prod >> /tmp/social-publish.log 2>&1
+
+# Example: draft at 9am, publish at 6pm (if you approve drafts in between).
+# 0 9 * * *  cd /path/to/Gemtest && source configs/prod.env && ./boot/main.sh prod --draft-only >> /tmp/social-draft.log 2>&1
+# 0 18 * * * cd /path/to/Gemtest && source configs/prod.env && ./boot/main.sh prod >> /tmp/social-publish.log 2>&1
+
+# Rate limits (approximate): respect platform limits (e.g. 1–2 posts/day per platform).
+# See docs/TODO.md and platform API docs for current limits.

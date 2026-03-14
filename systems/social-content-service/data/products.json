@@ -1,0 +1,18 @@
+[
+  {
+    "id": "prod1",
+    "name": "Eco-Friendly Yoga Mat",
+    "description": "Made from sustainable natural rubber, providing excellent grip and cushioning.",
+    "features": ["Non-slip", "Biodegradable", "6mm thick"],
+    "price": "$65",
+    "image_url": "https://yourwebsite.com/images/yoga_mat.jpg"
+  },
+  {
+    "id": "prod2",
+    "name": "Wireless Noise-Cancelling Headphones",
+    "description": "Premium sound with 30-hour battery and comfortable over-ear design.",
+    "features": ["ANC", "Bluetooth 5.2", "Foldable", "Carrying case"],
+    "price": "$149",
+    "image_url": "https://yourwebsite.com/images/headphones.jpg"
+  }
+]

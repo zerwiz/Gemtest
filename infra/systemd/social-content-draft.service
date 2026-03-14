@@ -1,0 +1,15 @@
+[Unit]
+Description=Social Content: generate one draft (draft-only)
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Replace /path/to/Gemtest with your repo root. ENV: dev|staging|prod.
+Environment=ENV=prod
+WorkingDirectory=/path/to/Gemtest
+ExecStart=/bin/bash -c 'source /path/to/Gemtest/boot/env-loader.sh ${ENV} && /path/to/Gemtest/systems/social-content-service/.venv/bin/python /path/to/Gemtest/systems/social-content-service/run.py --draft-only'
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

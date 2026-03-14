@@ -1,0 +1,34 @@
+# Secrets and env with real keys
+configs/*.env
+!configs/*.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+
+# Deploy
+logs/
+.deploy-api.pid
+
+# Drafts and local state
+systems/social-content-service/drafts/
+systems/social-content-service/.last_product
+systems/scheduler/schedules.yaml
+systems/social-content-service/data/references/
+systems/social-content-service/data/generated/
+systems/social-content-service/data/videos/
+systems/social-content-service/data/settings.json
+systems/social-content-service/data/app.db
+*.log
+
+# IDE and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

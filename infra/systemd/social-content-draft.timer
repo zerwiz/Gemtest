@@ -1,0 +1,10 @@
+[Unit]
+Description=Run social content draft generation daily at 09:00
+Requires=social-content-draft.service
+
+[Timer]
+OnCalendar=*-*-* 09:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

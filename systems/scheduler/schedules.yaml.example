@@ -1,0 +1,18 @@
+# Copy to schedules.yaml and set repo_root. Scheduler runs these jobs at the given cron times.
+# Cron format: minute hour day month weekday (e.g. "0 9 * * *" = 09:00 daily).
+
+repo_root: /path/to/Gemtest   # Replace with actual repo path
+env: prod                     # dev | staging | prod
+
+jobs:
+  # Generate one draft per day at 09:00 (review in dashboard, then publish manually).
+  - name: daily-draft
+    schedule: "0 9 * * *"
+    command: draft-only
+
+  # Optional: generate and publish in one go at 10:00 (no human review).
+  # - name: daily-publish
+  #   schedule: "0 10 * * *"
+  #   command: publish
+
+# Rate limits: keep 1–2 posts per day per platform. See docs/TODO.md.
