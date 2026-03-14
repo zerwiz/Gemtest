@@ -1,0 +1,39 @@
+# Optional self-hosted AI stack for Gemtest (text + image).
+# Use with: docker compose -f docker-compose.selfhosted.yml up -d
+# Then set USE_SELF_HOSTED_TEXT_AI=1 and optionally USE_SELF_HOSTED_IMAGE_AI=1 in configs/dev.env.
+# See docs/SELF_HOSTED_AI.md for required models (text: Ollama; image: Stable Diffusion or compatible API).
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: gemtest-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    # Pull a model after first start: docker exec -it gemtest-ollama ollama pull llama3.2
+
+  # Optional: Stable Diffusion API for product images.
+  # Uncomment and set USE_SELF_HOSTED_IMAGE_AI=1, SELF_HOSTED_IMAGE_API_URL=http://sd-api:7860
+  # (from host use http://localhost:7860). Requires GPU for good performance.
+  # sd-api:
+  #   image: ghcr.io/AbdBarho/stable-diffusion-webui:latest
+  #   container_name: gemtest-sd-api
+  #   ports:
+  #     - "7860:7860"
+  #   volumes:
+  #     - sd_data:/data
+  #   deploy:
+  #     resources:
+  #       reservations:
+  #         devices:
+  #           - driver: nvidia
+  #             count: 1
+  #             capabilities: [gpu]
+  #   restart: unless-stopped
+  #   command: ["python", "launch.py", "--api", "--listen", "--no-half"]
+
+volumes:
+  ollama_data:
+  # sd_data:

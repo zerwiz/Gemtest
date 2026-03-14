@@ -1,12 +1,13 @@
 """
-Content generator using Google Gemini.
-Supports the new google.genai SDK with fallback to google.generativeai.
+Content generator using Google Gemini or optional self-hosted (Ollama).
 - generate_social_post: platform-specific captions (Instagram, X, LinkedIn).
 - chat_with_ai: multi-turn chat.
 - generate_image_concept: text prompt for product image (for designers or image AI).
-Keys from settings (data/settings.json) or environment.
+Set USE_SELF_HOSTED_TEXT_AI=1 and SELF_HOSTED_TEXT_API_URL (e.g. http://localhost:11434) to use Ollama.
 """
 import os
+
+import requests
 
 from settings_loader import get_setting
 from prompts_loader import get_platform_prompts_for_product, get_general_rules, get_brand_voice_for_product
@@ -88,7 +89,28 @@ def _generate_old_sdk(prompt: str) -> str:
     return response.text.strip() if response.text else ""
 
 
+def _use_self_hosted_text() -> bool:
+    v = (get_setting("USE_SELF_HOSTED_TEXT_AI") or "").strip().lower()
+    return v in ("1", "true", "yes")
+
+
+def _generate_ollama(prompt: str) -> str:
+    base = (get_setting("SELF_HOSTED_TEXT_API_URL") or "http://localhost:11434").strip().rstrip("/")
+    model = (get_setting("SELF_HOSTED_TEXT_MODEL") or "llama3.2").strip()
+    url = f"{base}/api/generate"
+    payload = {"model": model, "prompt": prompt, "stream": False}
+    try:
+        r = requests.post(url, json=payload, timeout=120)
+        r.raise_for_status()
+        data = r.json()
+        return (data.get("response") or "").strip()
+    except requests.RequestException as e:
+        raise ValueError(f"Self-hosted text API error: {e}") from e
+
+
 def _generate_text(prompt: str) -> str:
+    if _use_self_hosted_text():
+        return _generate_ollama(prompt)
     if _USE_NEW_SDK and _new_genai_module and get_setting("GOOGLE_API_KEY"):
         return _generate_new_sdk(prompt)
     return _generate_old_sdk(prompt)
@@ -112,8 +134,8 @@ def generate_social_post(
     Generate an engaging social post caption for the given product.
     Uses platform-specific prompts. If reference_text is provided (e.g. from uploaded PDFs/docs), it is used as context.
     """
-    if not get_setting("GOOGLE_API_KEY"):
-        raise ValueError("GOOGLE_API_KEY is not set in environment or Settings")
+    if not _use_self_hosted_text() and not get_setting("GOOGLE_API_KEY"):
+        raise ValueError("Set GOOGLE_API_KEY (Gemini) or USE_SELF_HOSTED_TEXT_AI=1 with SELF_HOSTED_TEXT_API_URL (e.g. Ollama)")
 
     platform = _normalize_platform(platform_hint)
     product_id = (product_details.get("id") or "").strip() or None
@@ -154,8 +176,8 @@ def chat_with_ai(
     image_parts: optional list of {"mime_type": str, "data": bytes} for Gemini to see (pictures).
     document_texts: optional list of extracted text from uploaded docs; prepended to the message so the AI can use them.
     """
-    if not get_setting("GOOGLE_API_KEY"):
-        raise ValueError("GOOGLE_API_KEY is not set in environment or Settings")
+    if not _use_self_hosted_text() and not get_setting("GOOGLE_API_KEY"):
+        raise ValueError("Set GOOGLE_API_KEY (Gemini) or USE_SELF_HOSTED_TEXT_AI=1 with SELF_HOSTED_TEXT_API_URL")
     if not (message or "").strip() and not (image_parts or document_texts):
         raise ValueError("message or attachments are required")
 
@@ -174,6 +196,31 @@ def chat_with_ai(
         )
 
     image_parts = image_parts or []
+
+    if _use_self_hosted_text():
+        base = (get_setting("SELF_HOSTED_TEXT_API_URL") or "http://localhost:11434").strip().rstrip("/")
+        model = (get_setting("SELF_HOSTED_TEXT_MODEL") or "llama3.2").strip()
+        messages = []
+        if history:
+            for h in history:
+                role = (h.get("role") or "user").lower()
+                if role == "model":
+                    role = "assistant"
+                content = (h.get("content") or "").strip()
+                if content:
+                    messages.append({"role": role, "content": content})
+        if image_parts:
+            user_message = user_message + "\n[Image(s) attached – describe or answer based on context.]"
+        messages.append({"role": "user", "content": user_message})
+        url = f"{base}/api/chat"
+        try:
+            r = requests.post(url, json={"model": model, "messages": messages, "stream": False}, timeout=120)
+            r.raise_for_status()
+            data = r.json()
+            msg = data.get("message") or {}
+            return (msg.get("content") or "").strip()
+        except requests.RequestException as e:
+            raise ValueError(f"Self-hosted chat API error: {e}") from e
 
     if _USE_NEW_SDK and _new_genai_module and get_setting("GOOGLE_API_KEY"):
         client = _new_client()
@@ -224,8 +271,8 @@ def generate_image_concept(product_details: dict, reference_text: str | None = N
     Generate a short image concept / prompt for this product.
     If reference_text is provided (e.g. from uploaded docs), it is used as context.
     """
-    if not get_setting("GOOGLE_API_KEY"):
-        raise ValueError("GOOGLE_API_KEY is not set in environment or Settings")
+    if not _use_self_hosted_text() and not get_setting("GOOGLE_API_KEY"):
+        raise ValueError("Set GOOGLE_API_KEY or USE_SELF_HOSTED_TEXT_AI=1 with SELF_HOSTED_TEXT_API_URL")
 
     product_block = _product_context(product_details)
     ref_block = f"\n\nReference material:\n{reference_text.strip()}\n" if reference_text and reference_text.strip() else ""

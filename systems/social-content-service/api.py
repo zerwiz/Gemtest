@@ -309,6 +309,11 @@ class SettingsBody(BaseModel):
     youtube_client_secret: str | None = None
     youtube_refresh_token: str | None = None
     public_video_base_url: str | None = None
+    use_self_hosted_text_ai: str | None = None
+    self_hosted_text_api_url: str | None = None
+    self_hosted_text_model: str | None = None
+    use_self_hosted_image_ai: str | None = None
+    self_hosted_image_api_url: str | None = None
 
 
 def _draft_path(draft_id: str) -> Path:
@@ -410,19 +415,11 @@ def generate_draft(body: GenerateBody):
 
     if body.with_picture:
         try:
-            from vertex_image import generate_product_image, GENERATED_DIR
             product_name = product.get("name") or product.get("id") or "Product"
             description = (product.get("description") or "").strip() or "product"
             aspect_ratio = _aspect_ratio_for_platform(platform_hint)
             file_slug = "".join(c if c.isalnum() or c in "_-" else "_" for c in product_name)[:30]
-            filename = f"{file_slug}_{int(time.time())}.png"
-            output_path = GENERATED_DIR / filename
-            generate_product_image(
-                product_name=product_name,
-                description=description,
-                output_path=output_path,
-                aspect_ratio=aspect_ratio,
-            )
+            _, filename = _image_generate_impl(product_name, description, aspect_ratio, None, file_slug)
             image_url = f"/generated/{filename}"
         except Exception as e:
             import logging
@@ -859,9 +856,41 @@ def image_concept(body: ImageConceptBody):
         raise HTTPException(status_code=502, detail=f"Image concept failed: {e}")
 
 
+def _image_generate_impl(product_name: str, description: str, aspect_ratio: str, concept: str | None, slug: str):
+    """Use self-hosted image API or Vertex; return (output_path, filename)."""
+    from pathlib import Path
+    from settings_loader import get_setting
+
+    gen_dir = Path(__file__).resolve().parent / "data" / "generated"
+    gen_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"{slug}_{int(time.time())}.png"
+    output_path = gen_dir / filename
+
+    use_local = (get_setting("USE_SELF_HOSTED_IMAGE_AI") or "").strip().lower() in ("1", "true", "yes")
+    if use_local:
+        from local_image import generate_product_image_local
+        generate_product_image_local(
+            product_name=product_name,
+            description=description,
+            output_path=output_path,
+            aspect_ratio=aspect_ratio,
+            concept=concept,
+        )
+    else:
+        from vertex_image import generate_product_image
+        generate_product_image(
+            product_name=product_name,
+            description=description,
+            output_path=output_path,
+            aspect_ratio=aspect_ratio,
+            concept=concept,
+        )
+    return output_path, filename
+
+
 @app.post("/image-generate")
 def image_generate(body: ImageGenerateBody):
-    """Generate a product image using Vertex AI (Imagen / image-generation-006). Saves to data/generated/; use the returned url as draft image_url (must be publicly reachable for Instagram)."""
+    """Generate a product image using Vertex AI (Imagen) or self-hosted (Stable Diffusion). Saves to data/generated/; use the returned url as draft image_url."""
     if body.product_id:
         products = load_products()
         product = next((p for p in products if p.get("id") == body.product_id), None)
@@ -875,20 +904,10 @@ def image_generate(body: ImageGenerateBody):
     aspect_ratio = (body.aspect_ratio or "1:1").strip() or "1:1"
     if aspect_ratio not in ("1:1", "16:9", "9:16", "4:3", "3:4"):
         aspect_ratio = "1:1"
-    try:
-        from vertex_image import generate_product_image, GENERATED_DIR
-    except ImportError as e:
-        raise HTTPException(status_code=503, detail="Vertex image generation not available. pip install google-cloud-aiplatform") from e
     slug = "".join(c if c.isalnum() or c in "_-" else "_" for c in product_name)[:30]
-    filename = f"{slug}_{int(time.time())}.png"
-    output_path = GENERATED_DIR / filename
     try:
-        generate_product_image(
-            product_name=product_name,
-            description=description,
-            output_path=output_path,
-            aspect_ratio=aspect_ratio,
-            concept=body.concept,
+        output_path, filename = _image_generate_impl(
+            product_name, description, aspect_ratio, body.concept, slug
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

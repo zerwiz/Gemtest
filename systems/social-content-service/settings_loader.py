@@ -45,6 +45,12 @@ SETTINGS_KEYS = {
     "youtube_client_secret": "YOUTUBE_CLIENT_SECRET",
     "youtube_refresh_token": "YOUTUBE_REFRESH_TOKEN",
     "public_video_base_url": "PUBLIC_VIDEO_BASE_URL",
+    # Self-hosted AI (Ollama text, local image API)
+    "use_self_hosted_text_ai": "USE_SELF_HOSTED_TEXT_AI",
+    "self_hosted_text_api_url": "SELF_HOSTED_TEXT_API_URL",
+    "self_hosted_text_model": "SELF_HOSTED_TEXT_MODEL",
+    "use_self_hosted_image_ai": "USE_SELF_HOSTED_IMAGE_AI",
+    "self_hosted_image_api_url": "SELF_HOSTED_IMAGE_API_URL",
 }
 
 
@@ -103,4 +109,6 @@ def get_connection_status() -> dict:
         "shorts_instagram": {"connected": has("META_PAGE_ACCESS_TOKEN") and has("INSTAGRAM_ACCOUNT_ID")},
         "shorts_tiktok": {"connected": has("TIKTOK_ACCESS_TOKEN")},
         "shorts_youtube": {"connected": has("YOUTUBE_CLIENT_ID") and has("YOUTUBE_CLIENT_SECRET") and has("YOUTUBE_REFRESH_TOKEN")},
+        "self_hosted_text": {"connected": has("USE_SELF_HOSTED_TEXT_AI") and (has("SELF_HOSTED_TEXT_API_URL") or True)},
+        "self_hosted_image": {"connected": has("USE_SELF_HOSTED_IMAGE_AI") and has("SELF_HOSTED_IMAGE_API_URL")},
     }

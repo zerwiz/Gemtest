@@ -33,6 +33,7 @@
 - **Scheduling** – Cron-based jobs and one-off scheduled posts (publish a draft at a set time).
 - **Dashboard** – Single-page UI: products, drafts, prompts, settings, scheduling, analytics, chat, video.
 - **SQLite backend** – Products, drafts, settings, prompts, video tasks, and publish history in `data/app.db` (or file-based when disabled).
+- **Self-hosted AI (optional)** – Run **Ollama** (text) and **Stable Diffusion** (images) in Docker for fully local captions and product images; no Gemini/Vertex required. See [docs/SELF_HOSTED_AI.md](docs/SELF_HOSTED_AI.md).
 
 ---
 
@@ -40,7 +41,7 @@
 
 | Layer | Technology |
 |--------|------------|
-| **AI** | Google Gemini (text), Vertex AI (images), Veo 3.1 (video) |
+| **AI** | Google Gemini (text), Vertex AI (images), Veo 3.1 (video). Optional: Ollama (text), Stable Diffusion (images) for self-hosted. |
 | **Backend** | Python 3.10+, FastAPI, Uvicorn |
 | **Storage** | SQLite (`data/app.db`), optional JSON/files |
 | **Frontend** | Static dashboard (HTML/JS), served by dev server or any static host |
@@ -182,6 +183,7 @@ Gemtest/
 |-----|--------------|
 | [docs/API_MAP.md](docs/API_MAP.md) | All external APIs, endpoints, env vars (Gemini, Veo, Meta, X, LinkedIn, TikTok, YouTube). |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | High-level architecture, Mermaid diagrams, data flow. |
+| [docs/SELF_HOSTED_AI.md](docs/SELF_HOSTED_AI.md) | Self-hosted Docker AI: which models for text and images, env vars, fully local setup. |
 | [docs/VIDEO_GENERATION.md](docs/VIDEO_GENERATION.md) | Veo 3.1 Shorts: generate, poll status, publish to TikTok/Reels/YouTube. |
 | [docs/IMAGE_GENERATION.md](docs/IMAGE_GENERATION.md) | Vertex AI product images. |
 | [docs/USER_FLOW.md](docs/USER_FLOW.md) | Step-by-step user flow. |

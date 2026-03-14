@@ -101,4 +101,8 @@
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | YouTube OAuth for Shorts upload (Settings). |
 | `PUBLIC_VIDEO_BASE_URL` | Public base URL for video files (required for Reels and TikTok; e.g. `https://your-domain.com`). |
 
-See `configs/dev.env.example` for a full template. Token refresh: [TOKEN_REFRESH.md](TOKEN_REFRESH.md).
+| **Self-hosted AI** | |
+| `USE_SELF_HOSTED_TEXT_AI`, `SELF_HOSTED_TEXT_API_URL`, `SELF_HOSTED_TEXT_MODEL` | Optional. Ollama for text (captions, chat). See [SELF_HOSTED_AI.md](SELF_HOSTED_AI.md). |
+| `USE_SELF_HOSTED_IMAGE_AI`, `SELF_HOSTED_IMAGE_API_URL` | Optional. Stable Diffusion (or compatible) API for product images. |
+
+See `configs/dev.env.example` for a full template. Token refresh: [TOKEN_REFRESH.md](TOKEN_REFRESH.md). Self-hosted: [SELF_HOSTED_AI.md](SELF_HOSTED_AI.md).

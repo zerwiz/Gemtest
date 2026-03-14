@@ -35,7 +35,7 @@ flowchart LR
 
 - **User** uses the **Admin Dashboard** (single-page app) in the browser.
 - The **Dashboard** calls the **Social Content Service** (FastAPI) over HTTP.
-- The **Service** calls **Gemini** (captions, chat, image concepts), **Vertex AI** (product images), and **Meta**, **X**, **LinkedIn** (publish and analytics).
+- The **Service** calls **Gemini** (captions, chat, image concepts), **Vertex AI** (product images), and **Meta**, **X**, **LinkedIn** (publish and analytics). Optionally, self-hosted **Ollama** (text) and **Stable Diffusion** (images) replace Gemini/Vertex for fully local operation; see [SELF_HOSTED_AI.md](SELF_HOSTED_AI.md).
 
 ---
 
